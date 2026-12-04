@@ -107,6 +107,18 @@ tapping the body is the fix. Last, Ignore · Confirm & add (disabled until `read
 or tap it in the email below." shows while the amount (under the well) or currency (under its
 field) is missing.
 
+**Transfer — an alert about money moved between the user's own wallets.** The Type switch
+under More details offers Spend / Income / **Transfer** (`draft.transfer`, kept apart from
+`draft.type` so the category and Counts-toward logic stay cash-flow only). A transfer card
+trades the account pill and category for `ReviewTransferSides`: quick add's
+`TransferAccountsRow` (From · swap · To), a "Received (USD)" field only when the destination's
+currency differs, and `transferProblem`'s message. The import's wallet is the **from** side —
+for an income-typed import the **to** side (`setTransfer`), the other left to pick. The amount
+left the from wallet, so its currency must be the draft's. Merchant, the link banner and Counts
+toward are hidden. Confirm goes through `transferInput` → `confirmImportTransfer`
+(`POST …/confirm-transfer`), which writes both returned legs into the local ledger, clean;
+Confirm all does the same for ready transfer cards.
+
 **Counts toward — linking an import to a bill.** The card runs the transaction dialog's own
 `useCountsToward` with its choice **held in the draft** (`draft.counts`, a `CountsChoice`, plus
 `goalId` / `billId` for a spend's pick — through the hook's optional `control` argument), so
@@ -212,7 +224,9 @@ on demand; a JSON payload renders read-only (no pick bar).
 `ImportDetailWire { inbound_import, body_lines, body_truncated, merchant }`). Confirm returns
 `{ transaction, inbound_import }`; its request (`ConfirmImportWire`) takes `wallet_id`,
 `category_id` and `type` (required) and `amount`/`currency`/`date`/`merchant`/`note` as
-optional overrides. `POST /inbound-imports/{id}/dismiss` takes an optional `{ skip_similar:
+optional overrides. `POST /inbound-imports/{id}/confirm-transfer` (`ConfirmTransferWire`:
+`from_wallet_id`, `to_wallet_id`, optional `to_amount` + the same overrides minus merchant)
+returns `{ transfer, inbound_import }`. `POST /inbound-imports/{id}/dismiss` takes an optional `{ skip_similar:
 true }` (`dismissImport(item, skipSimilar)`); `GET`/`DELETE /inbound-imports/skips?connection_id=
 | integration_key_id=` answer `{ count }` (`inboundImportsApi.skipCount` / `clearSkips`). A
 webhook delivery that matches a skipped shape is answered `SKIPPED` and never staged. Backend
@@ -226,7 +240,7 @@ counterpart:
 `data/pickValues.test.ts` (reading a tapped value per field), `data/bodyReads.test.ts`
 (locating what was read, line segments, name runs, which field a tap fills, `displayName`,
 pretty-printed payloads), `data/reviewDraft.test.ts` (readiness, the confirm input, the
-merchant only when edited), `data/sources.test.ts` (`ledgerSourceOf`), `data/sync.test.ts`
+merchant only when edited, a transfer's sides and received amount), `data/sources.test.ts` (`ledgerSourceOf`), `data/sync.test.ts`
 (delta, eviction, single flight, a pull overtaken by sign-out), `api/inboundImportsApi.test.ts`
 (ids encoded into paths), `components/BodyPreview.test.tsx` (read-only text lines, the tree via
 the slot, truncated fallback), `components/PendingReviewModal.test.tsx` (one card at a time and
@@ -234,5 +248,5 @@ the queue's counts, the short card with the rest under More details, the read va
 the email with Fix the rule, a tapped number and a tapped name, Ignore held for Undo and sent
 after the wait, held batches sent on close, a bill matched by amount and date linked on
 confirm — or not once switched off — and one picked under Counts toward, Confirm all posting
-only the ready ones), `data/mutations.test.ts` also `linkConfirmed`,
+only the ready ones, a card confirmed as a transfer), `data/mutations.test.ts` also `linkConfirmed`,
 `components/SourceSection.test.tsx` (email, webhook, deleted key).

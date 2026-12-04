@@ -6,7 +6,7 @@ import { FieldMessage } from '#/components/FormRow'
 import { Input } from '#/components/ui/input'
 import { bodyNoun } from '#/features/inbound-imports/data/sources'
 import type { ReviewCard } from '#/features/inbound-imports/hooks/useReviewQueue'
-import type { TxType } from '#/features/transactions/api/types'
+import type { EditorTxType } from '#/features/transactions/hooks/useTxEditor'
 import { TYPE_TINT } from '#/features/transactions/data/txDialog'
 import { cn } from '#/lib/utils'
 import { usePreferencesStore } from '#/stores/preferences'
@@ -14,35 +14,44 @@ import { usePreferencesStore } from '#/stores/preferences'
 const TYPES = [
   { value: 'spend', label: 'Spend' },
   { value: 'income', label: 'Income' },
+  { value: 'transfer', label: 'Transfer' },
 ] as const
 
-/** The values that are usually read right — type, merchant, currency, date — for fixing. */
+/**
+ * The values that are usually read right — type, merchant, currency, date — for fixing. A
+ * transfer has no merchant.
+ */
 export function ReviewDetailFields({ card }: { card: ReviewCard }) {
   const { item, draft, setField } = card
   const id = `import-${item.id}`
   const dateFormat = usePreferencesStore((s) => s.dateFormat)
+  const kind: EditorTxType = draft.transfer ? 'transfer' : draft.type
+  const pickKind = (next: EditorTxType) =>
+    next === 'transfer' ? card.setTransfer() : card.setType(next)
 
   return (
     <>
-      <PillSwitch<TxType>
+      <PillSwitch<EditorTxType>
         label="Type"
         options={TYPES}
-        value={draft.type}
-        onChange={card.setType}
-        color={TYPE_TINT[draft.type].ink}
+        value={kind}
+        onChange={pickKind}
+        color={TYPE_TINT[kind].ink}
       />
 
-      <div className="min-w-0">
-        <FieldLabel htmlFor={`${id}-merchant`} optional>
-          Merchant
-        </FieldLabel>
-        <Input
-          id={`${id}-merchant`}
-          value={draft.merchant}
-          onChange={(e) => setField('merchant', e.target.value)}
-          placeholder="Who was paid"
-        />
-      </div>
+      {draft.transfer ? null : (
+        <div className="min-w-0">
+          <FieldLabel htmlFor={`${id}-merchant`} optional>
+            Merchant
+          </FieldLabel>
+          <Input
+            id={`${id}-merchant`}
+            value={draft.merchant}
+            onChange={(e) => setField('merchant', e.target.value)}
+            placeholder="Who was paid"
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 items-start gap-3">
         <div className="min-w-0">

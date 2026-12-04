@@ -29,6 +29,7 @@ import { PendingReviewModal } from './PendingReviewModal'
 vi.setConfig({ testTimeout: 20000 })
 
 const confirmImport = vi.fn()
+const confirmImportTransfer = vi.fn()
 const dismissImport = vi.fn()
 const linkConfirmed = vi.fn()
 const getImport = vi.fn()
@@ -36,6 +37,7 @@ const getImport = vi.fn()
 vi.mock('#/db/sync', () => ({ schedulePush: () => undefined }))
 vi.mock('#/features/inbound-imports/data/mutations', () => ({
   confirmImport: (...args: unknown[]) => confirmImport(...args),
+  confirmImportTransfer: (...args: unknown[]) => confirmImportTransfer(...args),
   dismissImport: (...args: unknown[]) => dismissImport(...args),
   linkConfirmed: (...args: unknown[]) => linkConfirmed(...args),
 }))
@@ -90,6 +92,7 @@ afterEach(() => {
 
 const WALLETS = [
   { id: 'w1', name: 'Main Checking', currency: 'SAR', color: '#1F9D6B' },
+  { id: 'w2', name: 'Savings', currency: 'SAR', color: '#3B6FD8' },
 ] as LocalBalanceNode[]
 
 const EMAIL = [
@@ -153,6 +156,7 @@ beforeEach(async () => {
     }),
   )
   confirmImport.mockReset().mockResolvedValue('tx1')
+  confirmImportTransfer.mockReset().mockResolvedValue('tr1')
   dismissImport.mockReset().mockResolvedValue(undefined)
   linkConfirmed.mockReset().mockResolvedValue(null)
   getImport.mockReset().mockImplementation(
@@ -374,5 +378,51 @@ describe('PendingReviewModal', () => {
       }),
     )
     expect(await screen.findByText('1 added to your ledger')).toBeTruthy()
+  })
+
+  it('confirms an import as a transfer between two wallets', async () => {
+    await db.balanceNodes.bulkPut(
+      WALLETS.map(
+        (w, position) =>
+          ({
+            ...w,
+            kind: 'wallet',
+            parentId: null,
+            icon: null,
+            amount: 0,
+            position,
+            archivedAt: null,
+            deleted: 0,
+          }),
+      ),
+    )
+    renderQueue([READY])
+
+    fireEvent.click(screen.getByRole('button', { name: /More details/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Transfer' }))
+    expect(screen.queryByLabelText('Category')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Confirm & add' }),
+    ).toHaveProperty('disabled', true)
+
+    const toAccount = screen.getByRole('combobox', { name: 'To account' })
+    await waitFor(() => expect(toAccount).toHaveProperty('disabled', false))
+    fireEvent.click(toAccount)
+    fireEvent.click(await screen.findByRole('option', { name: /Savings/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm & add' }))
+
+    await waitFor(() =>
+      expect(confirmImportTransfer).toHaveBeenCalledWith(READY, {
+        fromWalletId: 'w1',
+        toWalletId: 'w2',
+        toAmount: undefined,
+        amount: 3850,
+        currency: 'SAR',
+        date: '2026-09-25',
+        note: undefined,
+      }),
+    )
+    expect(confirmImport).not.toHaveBeenCalled()
+    expect(linkConfirmed).not.toHaveBeenCalled()
   })
 })

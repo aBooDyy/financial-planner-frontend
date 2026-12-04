@@ -2,14 +2,14 @@ import type { LocalInboundImport } from '#/db/types'
 import { parseISODate } from '#/lib/date'
 import { formatMoney } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
-import type { TxType } from '#/features/transactions/api/types'
+import type { EditorTxType } from '#/features/transactions/hooks/useTxEditor'
 import { fmtShort } from '#/features/transactions/data/planning'
 import { SourceChip } from './SourceChip'
 
 type Props = {
   item: LocalInboundImport
   title: string
-  type: TxType
+  type: EditorTxType
   /** The draft's amount in minor units, or null while there is none to show. */
   amountMinor: number | null
   currency: CurrencyCode
@@ -18,6 +18,12 @@ type Props = {
 const dayOf = (iso: string | null): string | null => {
   const day = iso ? parseISODate(iso) : null
   return day ? fmtShort(day) : iso
+}
+
+const SIGN: Record<EditorTxType, string> = {
+  spend: '− ',
+  income: '+ ',
+  transfer: '',
 }
 
 /** Who it is, where it came from and when — with the amount, or what is missing instead. */
@@ -49,7 +55,7 @@ export function PendingImportHeader({
       </div>
       {amountMinor != null && amountMinor > 0 ? (
         <span className="flex-none text-[15px] font-extrabold tabular-nums">
-          {type === 'spend' ? '− ' : '+ '}
+          {SIGN[type]}
           {formatMoney(amountMinor, currency)}
         </span>
       ) : (

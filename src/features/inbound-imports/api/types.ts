@@ -2,12 +2,15 @@ import type { BodyFormat, ImportStatus, InboundSource } from '#/db/types'
 import type {
   Transaction,
   TransactionWire,
+  Transfer,
+  TransferWire,
   TxType,
   TxTypeWire,
 } from '#/features/transactions/api/types'
 import {
   fromWireTxType,
   toTransaction,
+  toTransfer,
 } from '#/features/transactions/api/types'
 import { fromWireCurrencyOrNull } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
@@ -95,6 +98,11 @@ export type ImportDetail = {
 
 export type ConfirmResult = { transaction: Transaction; import: InboundImport }
 
+export type ConfirmTransferResult = {
+  transfer: Transfer
+  import: InboundImport
+}
+
 // --- Wire types ----------------------------------------------------------------------
 
 export type InboundImportWire = {
@@ -160,6 +168,22 @@ export type ConfirmResultWire = {
   inbound_import: InboundImportWire
 }
 
+/** Confirm as a move between two wallets: the import's amount is what left `from_wallet_id`. */
+export type ConfirmTransferWire = {
+  from_wallet_id: string
+  to_wallet_id: string
+  to_amount?: number
+  amount?: number
+  currency?: string
+  date?: string
+  note?: string
+}
+
+export type ConfirmTransferResultWire = {
+  transfer: TransferWire
+  inbound_import: InboundImportWire
+}
+
 // --- Mappers (wire → domain) ---------------------------------------------------------
 
 export const toInboundImport = (w: InboundImportWire): InboundImport => ({
@@ -206,6 +230,13 @@ export const toImportDetail = (w: ImportDetailWire): ImportDetail => ({
 
 export const toConfirmResult = (w: ConfirmResultWire): ConfirmResult => ({
   transaction: toTransaction(w.transaction),
+  import: toInboundImport(w.inbound_import),
+})
+
+export const toConfirmTransferResult = (
+  w: ConfirmTransferResultWire,
+): ConfirmTransferResult => ({
+  transfer: toTransfer(w.transfer),
   import: toInboundImport(w.inbound_import),
 })
 

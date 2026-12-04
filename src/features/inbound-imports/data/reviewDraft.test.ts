@@ -10,6 +10,7 @@ import {
   draftState,
   initialDraft,
   resolveDraft,
+  transferInput,
 } from './reviewDraft'
 import type { ReviewDraft } from './reviewDraft'
 
@@ -20,6 +21,9 @@ const DRAFT: ReviewDraft = {
   date: '2026-09-25',
   categoryId: 'food',
   walletId: 'w1',
+  transfer: false,
+  toWalletId: '',
+  toAmount: '',
   merchant: 'STARBUCKS RIYADH',
   note: '',
   goalId: null,
@@ -29,9 +33,22 @@ const DRAFT: ReviewDraft = {
 
 const ITEM = { suggestedMerchant: 'STARBUCKS RIYADH' } as LocalInboundImport
 
+const WALLETS = [
+  { id: 'w1', currency: 'SAR' },
+  { id: 'w2', currency: 'SAR' },
+  { id: 'usd', currency: 'USD' },
+] as LocalBalanceNode[]
+
+const TRANSFER: ReviewDraft = {
+  ...DRAFT,
+  transfer: true,
+  categoryId: '',
+  toWalletId: 'w2',
+}
+
 describe('draftState', () => {
   it('is ready with an amount, a currency, an account and a category', () => {
-    expect(draftState(DRAFT)).toEqual({
+    expect(draftState(DRAFT, WALLETS)).toEqual({
       amountMissing: false,
       currencyMissing: false,
       needsDetails: false,
@@ -40,14 +57,57 @@ describe('draftState', () => {
   })
 
   it('needs details without an amount, and is not ready without an account', () => {
-    expect(draftState({ ...DRAFT, amount: '' })).toMatchObject({
+    expect(draftState({ ...DRAFT, amount: '' }, WALLETS)).toMatchObject({
       amountMissing: true,
       needsDetails: true,
       ready: false,
     })
-    expect(draftState({ ...DRAFT, walletId: '' })).toMatchObject({
+    expect(draftState({ ...DRAFT, walletId: '' }, WALLETS)).toMatchObject({
       needsDetails: false,
       ready: false,
+    })
+  })
+})
+
+describe('a transfer draft', () => {
+  it('is ready with two different wallets and no category', () => {
+    expect(draftState(TRANSFER, WALLETS).ready).toBe(true)
+    expect(draftState({ ...TRANSFER, toWalletId: 'w1' }, WALLETS).ready).toBe(
+      false,
+    )
+    expect(draftState({ ...TRANSFER, toWalletId: '' }, WALLETS).ready).toBe(
+      false,
+    )
+  })
+
+  it('sends both sides, and what arrived only across currencies', () => {
+    expect(transferInput(TRANSFER, WALLETS)).toEqual({
+      input: {
+        fromWalletId: 'w1',
+        toWalletId: 'w2',
+        toAmount: undefined,
+        amount: 3850,
+        currency: 'SAR',
+        date: '2026-09-25',
+        note: undefined,
+      },
+    })
+    const fx = { ...TRANSFER, toWalletId: 'usd' }
+    expect(transferInput(fx, WALLETS)).toEqual({
+      problem: 'Enter what arrived in USD.',
+    })
+    const sent = transferInput({ ...fx, toAmount: '10.25' }, WALLETS)
+    expect('input' in sent && sent.input.toAmount).toBe(1025)
+  })
+
+  it("refuses a source wallet in another currency than the import's", () => {
+    expect(
+      transferInput(
+        { ...TRANSFER, walletId: 'usd', toWalletId: 'w1' },
+        WALLETS,
+      ),
+    ).toEqual({
+      problem: 'Move it from a SAR wallet, or change the currency.',
     })
   })
 })

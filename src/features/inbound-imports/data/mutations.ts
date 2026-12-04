@@ -44,6 +44,33 @@ export async function confirmImport(
   return transaction.id
 }
 
+/** A transfer's two sides: the import's amount left `fromWalletId`. */
+export type TransferConfirm = {
+  fromWalletId: string
+  toWalletId: string
+  /** Received, in the destination wallet's currency, when it differs. */
+  toAmount?: number
+} & Omit<ConfirmOverrides, 'merchant'>
+
+/** Promotes an import as a move between two wallets; both legs land locally, clean. */
+export async function confirmImportTransfer(
+  item: InboundImport,
+  input: TransferConfirm,
+): Promise<string> {
+  const { fromWalletId, toWalletId, toAmount, ...overrides } = input
+  const { transfer } = await inboundImportsApi.confirmImportTransfer(item.id, {
+    from_wallet_id: fromWalletId,
+    to_wallet_id: toWalletId,
+    to_amount: toAmount,
+    ...overrides,
+  })
+  await db.transaction('rw', db.inboundImports, db.transactions, async () => {
+    await db.inboundImports.delete(item.id)
+    await db.transactions.bulkPut(transfer.legs.map(transactionToLocal))
+  })
+  return transfer.transferId
+}
+
 const linksNothing = (link: CountsLink) =>
   !link.plannedId && !link.goalId && !link.billId
 

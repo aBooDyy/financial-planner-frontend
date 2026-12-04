@@ -5,6 +5,9 @@ import type {
   ConfirmImportWire,
   ConfirmResult,
   ConfirmResultWire,
+  ConfirmTransferResult,
+  ConfirmTransferResultWire,
+  ConfirmTransferWire,
   ImportDetail,
   ImportDetailWire,
   ImportStatus,
@@ -13,7 +16,12 @@ import type {
   SkipCountWire,
   SkipParent,
 } from './types'
-import { toConfirmResult, toImportDetail, toInboundImport } from './types'
+import {
+  toConfirmResult,
+  toConfirmTransferResult,
+  toImportDetail,
+  toInboundImport,
+} from './types'
 
 const IMPORTS = '/inbound-imports'
 const importPath = (id: string) => `${IMPORTS}/${encodeURIComponent(id)}`
@@ -59,6 +67,17 @@ export const inboundImportsApi = {
     http
       .post<ConfirmResultWire>(`${importPath(id)}/confirm`, payload)
       .then(toConfirmResult),
+
+  confirmImportTransfer: (
+    id: string,
+    payload: ConfirmTransferWire,
+  ): Promise<ConfirmTransferResult> =>
+    http
+      .post<ConfirmTransferResultWire>(
+        `${importPath(id)}/confirm-transfer`,
+        payload,
+      )
+      .then(toConfirmTransferResult),
 
   /** `skipSimilar` also stops the source staging ones shaped like it again. */
   dismissImport: (id: string, skipSimilar = false): Promise<InboundImport> =>

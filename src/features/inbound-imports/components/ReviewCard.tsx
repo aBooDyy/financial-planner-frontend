@@ -8,6 +8,7 @@ import type { ReviewCard as Card } from '#/features/inbound-imports/hooks/useRev
 import { PlannedLinkBanner } from '#/features/transactions/components/PlannedLinkBanner'
 import { useCountsToward } from '#/features/transactions/hooks/useCountsToward'
 import { fmtShort } from '#/features/transactions/data/planning'
+import { TYPE_LABEL } from '#/features/transactions/data/txDialog'
 import { parseAmountToMinor } from '#/lib/currency'
 import { parseISODate } from '#/lib/date'
 import { cn } from '#/lib/utils'
@@ -20,8 +21,6 @@ import { ReviewMoreDetails } from './ReviewMoreDetails'
 
 const SMALL = 'rounded-[11px] px-3 py-2 text-[13px]'
 
-const TYPE_LABEL = { spend: 'Spend', income: 'Income' } as const
-
 type Props = {
   card: Card
   wallets: LocalBalanceNode[]
@@ -33,7 +32,7 @@ type Props = {
 /**
  * One staged import: amount, category and note up front, a bill or payday it matches beneath,
  * and everything else — type, merchant, currency, date, what it counts toward, the email —
- * folded under More details.
+ * folded under More details. A transfer counts toward nothing.
  */
 export function ReviewCard({ card, wallets, goals, catalog, busy }: Props) {
   const { item, draft } = card
@@ -66,10 +65,13 @@ export function ReviewCard({ card, wallets, goals, catalog, busy }: Props) {
     )
   }
 
+  const kind = draft.transfer ? 'transfer' : draft.type
   const day = parseISODate(draft.date)
   const summary = [
-    TYPE_LABEL[draft.type],
-    draft.merchant.trim() ? displayName(draft.merchant) : null,
+    TYPE_LABEL[kind],
+    !draft.transfer && draft.merchant.trim()
+      ? displayName(draft.merchant)
+      : null,
     day ? fmtShort(day) : null,
   ]
     .filter(Boolean)
@@ -84,7 +86,7 @@ export function ReviewCard({ card, wallets, goals, catalog, busy }: Props) {
             ? displayName(draft.merchant)
             : item.sourceLabel || item.sourceRef || ''
         }
-        type={draft.type}
+        type={kind}
         amountMinor={
           card.needsDetails
             ? null
@@ -95,13 +97,15 @@ export function ReviewCard({ card, wallets, goals, catalog, busy }: Props) {
 
       <ReviewFields card={card} wallets={wallets} catalog={catalog} />
 
-      {counts.banner ? (
+      {counts.banner && !draft.transfer ? (
         <PlannedLinkBanner banner={counts.banner} onLinked={counts.setLinked} />
       ) : null}
 
       <ReviewMoreDetails summary={summary} defaultOpen={card.needsDetails}>
         <ReviewDetailFields card={card} />
-        <ReviewCountsToward counts={counts} onPick={pickCounts} />
+        {draft.transfer ? null : (
+          <ReviewCountsToward counts={counts} onPick={pickCounts} />
+        )}
         <ReviewEmail
           item={item}
           detail={detail.detail}

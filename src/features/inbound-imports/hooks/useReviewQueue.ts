@@ -11,6 +11,7 @@ import type {
 } from '#/features/inbound-imports/data/bodyReads'
 import {
   confirmImport,
+  confirmImportTransfer,
   dismissImport,
   linkConfirmed,
 } from '#/features/inbound-imports/data/mutations'
@@ -21,6 +22,7 @@ import {
   draftState,
   initialDraft,
   resolveDraft,
+  transferInput,
 } from '#/features/inbound-imports/data/reviewDraft'
 import type {
   DraftState,
@@ -156,7 +158,7 @@ export function useReviewQueue(
   const at = count ? ((index % count) + count) % count : 0
   const current = count ? visible[at] : null
   const states = new Map<string, DraftState>(
-    visible.map((i) => [i.id, draftState(draftOf(i))]),
+    visible.map((i) => [i.id, draftState(draftOf(i), wallets)]),
   )
   const needsCount = visible.filter(
     (i) => states.get(i.id)?.needsDetails,
@@ -177,21 +179,53 @@ export function useReviewQueue(
 
   const post = async (item: LocalInboundImport): Promise<boolean> => {
     const draft = draftOf(item)
+    return draft.transfer ? postTransfer(item, draft) : postEntry(item, draft)
+  }
+
+  const settle = async (
+    item: LocalInboundImport,
+    send: () => Promise<string>,
+  ): Promise<string | null> => {
+    try {
+      const id = await send()
+      setEdits(({ [item.id]: _done, ...rest }) => rest)
+      return id
+    } catch (err) {
+      setError(item.id, messageForApiError(err))
+      return null
+    }
+  }
+
+  const postEntry = async (
+    item: LocalInboundImport,
+    draft: ReviewDraft,
+  ): Promise<boolean> => {
     const answer = confirmInput(item, draft)
     if ('problem' in answer) {
       setError(item.id, answer.problem)
       return false
     }
-    let transactionId: string
-    try {
-      transactionId = await confirmImport(item, answer.input)
-      setEdits(({ [item.id]: _done, ...rest }) => rest)
-    } catch (err) {
-      setError(item.id, messageForApiError(err))
-      return false
-    }
+    const transactionId = await settle(item, () =>
+      confirmImport(item, answer.input),
+    )
+    if (!transactionId) return false
     showLeftover(await linkConfirmed(transactionId, countsOf(draft).link))
     return true
+  }
+
+  const postTransfer = async (
+    item: LocalInboundImport,
+    draft: ReviewDraft,
+  ): Promise<boolean> => {
+    const answer = transferInput(draft, wallets)
+    if ('problem' in answer) {
+      setError(item.id, answer.problem)
+      return false
+    }
+    return (
+      (await settle(item, () => confirmImportTransfer(item, answer.input))) !==
+      null
+    )
   }
 
   const card = current ? cardFor(current) : null
@@ -204,7 +238,7 @@ export function useReviewQueue(
       item,
       draft,
       merchant: merchantOf(item),
-      ...draftState(draft),
+      ...draftState(draft, wallets),
       target,
       error: errors[item.id] ?? null,
       setTarget: (field: ReadField) =>
@@ -213,7 +247,20 @@ export function useReviewQueue(
         key: TKey,
         value: ReviewDraft[TKey],
       ) => edit(item.id, { [key]: value }),
-      setType: (type: TxType) => edit(item.id, { type }),
+      setType: (type: TxType) => edit(item.id, { type, transfer: false }),
+      /** The import's wallet is the side the money left, or for income the side it reached. */
+      setTransfer: () =>
+        edit(
+          item.id,
+          draft.type === 'income'
+            ? { transfer: true, walletId: '', toWalletId: draft.walletId }
+            : { transfer: true },
+        ),
+      swapWallets: () =>
+        edit(item.id, {
+          walletId: draft.toWalletId,
+          toWalletId: draft.walletId,
+        }),
       setCounts: (counts: CountsChoice) => edit(item.id, { counts }),
       /** A spend's pick in "Counts toward" is filed as its bill or goal. */
       setSpendTarget: (spendTarget: SpendTarget) =>
