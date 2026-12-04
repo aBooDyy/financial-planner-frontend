@@ -62,6 +62,8 @@ export type InboundImport = {
   subject: string | null
   occurredOn: string | null
   receivedAt?: string | null
+  /** The last digits of the card or account the message names, when its rule reads them. */
+  cardLastDigits?: string | null
   amount: number | null
   currency: CurrencyCode | null
   suggestedMerchant: string | null
@@ -119,6 +121,7 @@ export type InboundImportWire = {
   subject: string | null
   occurred_on: string | null
   received_at?: string | null
+  card_last_digits?: string | null
   amount: number | null
   currency: string | null
   suggested_merchant: string | null
@@ -201,6 +204,7 @@ export const toInboundImport = (w: InboundImportWire): InboundImport => ({
   subject: w.subject,
   occurredOn: w.occurred_on,
   receivedAt: w.received_at ?? null,
+  cardLastDigits: w.card_last_digits ?? null,
   amount: w.amount,
   currency: fromWireCurrencyOrNull(w.currency),
   suggestedMerchant: w.suggested_merchant,

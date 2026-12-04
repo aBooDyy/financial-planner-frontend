@@ -8,8 +8,13 @@ import type {
   TextFilter,
   TextRule,
 } from '#/features/integrations/api/ruleTypes'
-import type { Learned, TextSample } from '#/features/text-templates/api/types'
+import type {
+  ExtractionTemplate,
+  Learned,
+  TextSample,
+} from '#/features/text-templates/api/types'
 import {
+  NO_PICKS,
   learnRequestOf,
   signatureOf,
 } from '#/features/text-templates/data/mapping'
@@ -93,6 +98,8 @@ export type RuleEditorAction =
   | { type: 'textPath'; path: string | null }
   | { type: 'tap'; action: TappingAction }
   | { type: 'learned'; signature: string; result: Learned }
+  /** A template the AI wrote from example messages; it replaces whatever was tapped. */
+  | { type: 'aiLearned'; template: ExtractionTemplate }
   | { type: 'sample'; text: string }
   | { type: 'startFrom'; ruleId: string | null; rulesMax: number }
 
@@ -367,6 +374,27 @@ export function ruleEditorReducer(
           draft: {
             ...open.draft,
             text: { ...open.draft.text, template: action.result.template },
+          },
+        },
+      }
+    }
+    case 'aiLearned': {
+      const { open } = state
+      if (!open?.tapping || !open.draft.text) return state
+      return {
+        ...state,
+        open: {
+          ...open,
+          tapping: {
+            ...open.tapping,
+            mapping: { ...open.tapping.mapping, picks: NO_PICKS },
+            target: null,
+            labelFor: null,
+          },
+          learnedFor: null,
+          draft: {
+            ...open.draft,
+            text: { ...open.draft.text, template: action.template },
           },
         },
       }

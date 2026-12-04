@@ -129,7 +129,7 @@ describe('email-sync wire mappers', () => {
       currency: { mode: 'FIXED', code: 'KWD' },
       merchant: null,
     })
-    expect(fixed.amount.label).toBeNull()
+    expect(fixed.kind === 'anchored_lines' && fixed.amount.label).toBeNull()
     expect(fixed.currency).toEqual({ mode: 'fixed', code: 'KWD' })
     expect(toTemplateWire(fixed)).toEqual({
       kind: 'anchored_lines',
@@ -300,7 +300,13 @@ describe('email-sync wire mappers', () => {
       },
       merchant: null,
     })
-    expect(result.template.amount.label).toEqual({ text: 'amount', offset: 1 })
+    const template = result.template
+    expect(template.kind === 'anchored_lines' && template.amount.label).toEqual(
+      {
+        text: 'amount',
+        offset: 1,
+      },
+    )
   })
 
   it('maps a test verdict with its focus reading', () => {

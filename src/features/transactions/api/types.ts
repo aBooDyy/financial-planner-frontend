@@ -128,6 +128,8 @@ export type Transaction = {
   source: string | null
   /** When the email or SMS it came from arrived (ISO instant); null for a manual entry. */
   occurredAt?: string | null
+  /** The last digits of the card or account the import named; server-set. */
+  cardLastDigits?: string | null
   transferId: string | null
   /** The planned item this settles; null on transfer legs, adjustments and unlinked rows. */
   plannedId: string | null
@@ -172,6 +174,7 @@ export type TransactionWire = {
   note: string | null
   source: string | null
   occurred_at?: string | null
+  card_last_digits?: string | null
   transfer_id: string | null
   planned_id?: string | null
   created_at: string
@@ -371,6 +374,7 @@ export const toTransaction = (w: TransactionWire): Transaction => ({
   note: w.note,
   source: w.source,
   occurredAt: w.occurred_at ?? null,
+  cardLastDigits: w.card_last_digits ?? null,
   transferId: w.transfer_id,
   plannedId: w.planned_id ?? null,
   createdAt: w.created_at,

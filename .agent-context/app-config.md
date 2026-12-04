@@ -206,6 +206,10 @@ guarantees a value — which is what lets non-React code read it. Two consumers 
   (`useAiConfig()`) shows or hides _Redesign with AI_; the bundle says `false`, so nothing
   offers it until a fresh `GET /config` says the server can serve it. `aiPromptMax` caps the
   request box.
+- **AI rule templates** ([text-templates.md](text-templates.md#ai-written-templates)):
+  `ai.ruleTemplates` (optional on the wire, `false` when absent) offers _Let AI read it_ in the
+  email and text rule editors; `aiTemplateSamplesMax` (backend `AI_TEMPLATE_SAMPLES_MAX`, 20)
+  caps how many examples one request carries.
 
 The one cap that is **not** published is the import template's 64 KiB `config` limit: it is
 hard-coded on both sides (`MAX_CONFIG_BYTES` here, `import_template_rules.py` there) and the

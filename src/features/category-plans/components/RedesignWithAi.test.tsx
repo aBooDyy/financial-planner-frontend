@@ -61,7 +61,7 @@ const withAi = (on: boolean) =>
   useAppConfigStore.setState({
     config: {
       ...BUNDLED_CONFIG,
-      ai: { categoryPlans: on },
+      ai: { categoryPlans: on, ruleTemplates: false },
     },
   })
 

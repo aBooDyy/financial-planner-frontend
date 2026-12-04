@@ -73,6 +73,14 @@ describe('spending mappers', () => {
     expect(toBudget(aBudgetWire('SAR')).inPlan).toBe(false)
   })
 
+  it('maps the card digits an import carried, and none on a manual entry', () => {
+    expect(
+      toTransaction({ ...aTxWire('SAR'), card_last_digits: '4471' })
+        .cardLastDigits,
+    ).toBe('4471')
+    expect(toTransaction(aTxWire('SAR')).cardLastDigits).toBeNull()
+  })
+
   it('accepts any ISO code the config lists', () => {
     expect(toTransaction(aTxWire('JPY')).currency).toBe('JPY')
     expect(toBudget(aBudgetWire('KWD')).currency).toBe('KWD')

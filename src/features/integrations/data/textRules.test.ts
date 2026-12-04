@@ -431,3 +431,46 @@ describe('the text rule editor', () => {
     expect(problems.general).toBeNull()
   })
 })
+
+describe('a text rule the AI reads', () => {
+  const PATTERNS: ExtractionTemplate = {
+    kind: 'patterns',
+    amount: { pattern: 'SAR ([\\d.]+)', decimal: 'dot' },
+    currency: {
+      mode: 'from_email',
+      pattern: '(SAR)',
+      aliases: {},
+      code: 'SAR',
+    },
+    merchant: { pattern: 'at (.+)' },
+    date: null,
+    card: null,
+  }
+
+  it('takes the AI template in place of the taps, and counts it as learned', () => {
+    const tapped = run(
+      loaded([TEXT_RULE], SMS),
+      { type: 'open', index: 0 },
+      tap({ type: 'pick', pick: { line: 0, start: 16, end: 21 } }),
+    )
+    expect(templateCurrent(tapped.open!)).toBe(false)
+    const state = run(tapped, { type: 'aiLearned', template: PATTERNS })
+    expect(state.open?.draft.text?.template).toEqual(PATTERNS)
+    expect(state.open?.tapping?.mapping.picks.amount).toBeNull()
+    expect(state.open?.tapping?.target).toBeNull()
+    expect(templateCurrent(state.open!)).toBe(true)
+  })
+
+  it('sends a patterns template as it came', () => {
+    const rule = {
+      ...TEXT_RULE,
+      text: { ...TEXT_RULE.text!, template: PATTERNS },
+    }
+    const wire = toRuleWire(rule)
+    expect('template' in wire ? wire.template : null).toMatchObject({
+      kind: 'patterns',
+      amount: { pattern: 'SAR ([\\d.]+)', decimal: 'DOT' },
+      currency: { mode: 'FROM_EMAIL', pattern: '(SAR)', code: 'SAR' },
+    })
+  })
+})

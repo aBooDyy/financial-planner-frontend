@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { emailSyncApi } from '#/features/email-sync/api/emailSyncApi'
 import type {
+  AiLearnResult,
   CurrencyMode,
   DecimalStyle,
   EmailSample,
@@ -49,6 +50,7 @@ import { ApiError } from '#/lib/apiError'
 import { useConfigLimits } from '#/lib/config/appConfig'
 import type { CurrencyCode } from '#/lib/currency'
 import { useDebouncedCall } from '#/hooks/useDebouncedCall'
+import type { AiCurrency } from '#/features/text-templates/api/types'
 import type { DebouncedCall } from '#/hooks/useDebouncedCall'
 
 export type RuleTestRequest = {
@@ -106,6 +108,13 @@ export type EmailRuleEditorModel = {
   clearLabel: (field: ExtractField) => void
   setDecimal: (style: DecimalStyle) => void
   setCurrency: (mode: CurrencyMode, code: CurrencyCode | null) => void
+  /** Asks the AI for a template read from these emails. Stable across renders. */
+  aiLearn: (
+    samples: EmailSample[],
+    currency: AiCurrency,
+  ) => Promise<AiLearnResult>
+  /** Puts an AI-written template into the open rule. Stable across renders. */
+  applyAi: (result: AiLearnResult) => void
   save: () => Promise<boolean>
 }
 
@@ -250,6 +259,16 @@ export function useEmailRuleEditor({
   )
   const testing = useDebouncedCall(testRequest, testCall, online)
 
+  const aiLearn = useCallback(
+    (aiSamples: EmailSample[], currency: AiCurrency) =>
+      emailSyncApi.aiLearn(connectionId, aiSamples, currency),
+    [connectionId],
+  )
+  const applyAi = useCallback(
+    (result: AiLearnResult) => dispatch({ type: 'aiLearned', result }),
+    [],
+  )
+
   const dirty = state.status === 'ready' && !sameRules(state.rules, state.saved)
   const ruleCount = state.rules.length + (open?.isNew ? 1 : 0)
 
@@ -319,6 +338,8 @@ export function useEmailRuleEditor({
     clearLabel: (field) => dispatch({ type: 'clearLabel', field }),
     setDecimal: (style) => dispatch({ type: 'decimal', style }),
     setCurrency: (mode, code) => dispatch({ type: 'currency', mode, code }),
+    aiLearn,
+    applyAi,
     save,
   }
 }

@@ -1,9 +1,14 @@
 import {
+  toAiCurrencyWire,
+  toAiLearned,
   toLearned,
   toLearnOptionsWire,
   toPicksWire,
 } from '#/features/text-templates/api/types'
 import type {
+  AiCurrency,
+  AiLearned,
+  AiLearnedWire,
   Learned,
   LearnedWire,
   LearnRequest,
@@ -65,4 +70,17 @@ export const integrationRulesApi = {
         options: toLearnOptionsWire(request.options),
       })
       .then(toLearned),
+
+  /** A text rule's template written by the AI from sample messages. Writes nothing. */
+  aiLearn: (
+    keyId: string,
+    samples: string[],
+    currency: AiCurrency,
+  ): Promise<AiLearned> =>
+    http
+      .post<AiLearnedWire>(`${keyPath(keyId)}/rules/ai-learn`, {
+        samples,
+        currency: toAiCurrencyWire(currency),
+      })
+      .then(toAiLearned),
 }

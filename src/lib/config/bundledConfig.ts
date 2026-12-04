@@ -362,11 +362,12 @@ export const BUNDLED_CONFIG: AppConfig = {
     safeHorizonDaysMin: 7,
     safeHorizonDaysMax: 90,
     aiPromptMax: 1000,
+    aiTemplateSamplesMax: 20,
   },
   integrations: {
     webhookUrl: null,
     webhookPath: '/api/v1/webhooks/transactions',
   },
   // Off until a fresh `GET /config` says this deployment has a model key.
-  ai: { categoryPlans: false },
+  ai: { categoryPlans: false, ruleTemplates: false },
 }

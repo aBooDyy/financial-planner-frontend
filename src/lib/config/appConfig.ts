@@ -57,6 +57,8 @@ export type ConfigLimits = {
   safeHorizonDaysMax: number
   /** The longest request the AI category planner takes. */
   aiPromptMax: number
+  /** How many sample messages one AI template request may carry. */
+  aiTemplateSamplesMax: number
 }
 
 /** Where integrations post. `webhookUrl` is set only when the deployment names its public origin. */
@@ -68,6 +70,8 @@ export type IntegrationsConfig = {
 /** Which AI features this deployment can serve; off until it has a model key. */
 export type AiConfig = {
   categoryPlans: boolean
+  /** The AI writes a rule's reading pattern from sample messages. */
+  ruleTemplates: boolean
 }
 
 export type AppConfig = {

@@ -288,6 +288,12 @@ One set mixes both kinds; a payload is read only by rules of its kind.
   ("Couldn’t find it in the message"); the queue calls a webhook's text body a **message**
   (`bodyNoun(format, source)`).
 
+**Let AI read it.** With `ai.ruleTemplates`, `TextReadingStep` offers `ReadModeSwitch` (mode is
+held by `TextRuleEditor`; AI mode hides step 1's tap chips via `tapMode`). `TextAiStep` sends the
+sample message plus any messages pasted in `TextAiExamples` (blank ones dropped, at most
+`aiTemplateSamplesMax`) to `integrationRulesApi.aiLearn` (`POST …/rules/ai-learn`); the answer
+dispatches `aiLearned` (template in, taps cleared). Tests: the AI block of `textRules.test.ts`.
+
 ## Endpoint and limits
 
 The endpoint card shows `config.integrations.webhookUrl` (the deployment's `WEBHOOK_BASE_URL`)

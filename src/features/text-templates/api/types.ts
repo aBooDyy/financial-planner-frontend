@@ -50,13 +50,38 @@ export type CurrencySpec =
     }
   | { mode: 'fixed'; code: CurrencyCode }
 
-/** How a rule reads a sample — learned from the user's picks on it. */
-export type ExtractionTemplate = {
-  kind: string
+/** How a rule reads a sample, learned from the user's picks on it. */
+export type AnchoredTemplate = {
+  kind: 'anchored_lines'
   amount: AmountSpec
   currency: CurrencySpec
   merchant: { label: TemplateLabel } | null
 }
+
+export type DateOrder = 'dmy' | 'mdy' | 'ymd'
+
+/**
+ * How a rule reads a sample, written by the AI from sample messages: one regular expression per
+ * field, its first group the value. `aliases` maps a word the sender writes (`SR`) to a code.
+ */
+export type PatternsTemplate = {
+  kind: 'patterns'
+  amount: { pattern: string; decimal: DecimalStyle }
+  currency:
+    | {
+        mode: 'from_email'
+        pattern: string
+        aliases: Record<string, CurrencyCode>
+        code: CurrencyCode | null
+      }
+    | { mode: 'fixed'; code: CurrencyCode }
+  merchant: { pattern: string } | null
+  date: { pattern: string; order: DateOrder } | null
+  /** The last digits of the card or account the message names. */
+  card: { pattern: string } | null
+}
+
+export type ExtractionTemplate = AnchoredTemplate | PatternsTemplate
 
 export type ReadingStatus = Lowercase<ReadingStatusWire>
 
@@ -74,8 +99,15 @@ export type Extraction = {
   amount: number | null
   currency: CurrencyCode | null
   merchant: string | null
+  /** The ISO date the message itself states, when the template reads one. */
+  occurredOn?: string | null
   complete: boolean
   fields: Record<ExtractField, FieldReading>
+  /** How the date was read; absent from servers that predate it. */
+  dateReading?: FieldReading | null
+  /** The last digits of the card or account the message names, when the template reads them. */
+  cardLastDigits?: string | null
+  cardReading?: FieldReading | null
 }
 
 /**
@@ -136,8 +168,8 @@ export type Learned = {
 
 export type TemplateLabelWire = { text: string; offset: number }
 
-export type TemplateWire = {
-  kind: string
+export type AnchoredTemplateWire = {
+  kind: 'anchored_lines'
   amount: {
     label: TemplateLabelWire | null
     number_index: number | null
@@ -153,6 +185,24 @@ export type TemplateWire = {
   merchant: { label: TemplateLabelWire } | null
 }
 
+export type PatternsTemplateWire = {
+  kind: 'patterns'
+  amount: { pattern: string; decimal: DecimalStyleWire }
+  currency:
+    | {
+        mode: 'FROM_EMAIL'
+        pattern: string
+        aliases: Record<string, string>
+        code: string | null
+      }
+    | { mode: 'FIXED'; code: string }
+  merchant: { pattern: string } | null
+  date: { pattern: string; order: 'DMY' | 'MDY' | 'YMD' } | null
+  card?: { pattern: string } | null
+}
+
+export type TemplateWire = AnchoredTemplateWire | PatternsTemplateWire
+
 export type FieldReadingWire = {
   status: ReadingStatusWire
   raw: string | null
@@ -163,8 +213,13 @@ export type ExtractionWire = {
   amount: number | null
   currency: string | null
   merchant: string | null
+  occurred_on?: string | null
+  card_last_digits?: string | null
   complete: boolean
-  fields: Record<ExtractField, FieldReadingWire>
+  fields: Record<ExtractField, FieldReadingWire> & {
+    date?: FieldReadingWire
+    card?: FieldReadingWire
+  }
 }
 
 export type FieldPickWire = {
@@ -218,8 +273,8 @@ const toLabelWireOrNull = (
   l: TemplateLabel | null,
 ): TemplateLabelWire | null => (l ? toLabelWire(l) : null)
 
-export const toTemplate = (w: TemplateWire): ExtractionTemplate => ({
-  kind: w.kind,
+const toAnchored = (w: AnchoredTemplateWire): AnchoredTemplate => ({
+  kind: 'anchored_lines',
   amount: {
     label: toLabelOrNull(w.amount.label),
     numberIndex: w.amount.number_index,
@@ -236,8 +291,8 @@ export const toTemplate = (w: TemplateWire): ExtractionTemplate => ({
   merchant: w.merchant ? { label: toLabel(w.merchant.label) } : null,
 })
 
-export const toTemplateWire = (t: ExtractionTemplate): TemplateWire => ({
-  kind: t.kind,
+const toAnchoredWire = (t: AnchoredTemplate): AnchoredTemplateWire => ({
+  kind: 'anchored_lines',
   amount: {
     label: toLabelWireOrNull(t.amount.label),
     number_index: t.amount.numberIndex,
@@ -254,6 +309,70 @@ export const toTemplateWire = (t: ExtractionTemplate): TemplateWire => ({
   merchant: t.merchant ? { label: toLabelWire(t.merchant.label) } : null,
 })
 
+const toAliases = (
+  aliases: Record<string, string>,
+): Record<string, CurrencyCode> => {
+  const out: Record<string, CurrencyCode> = {}
+  for (const [word, code] of Object.entries(aliases)) {
+    const known = fromWireCurrencyOrNull(code)
+    if (known) out[word] = known
+  }
+  return out
+}
+
+const toPatterns = (w: PatternsTemplateWire): PatternsTemplate => ({
+  kind: 'patterns',
+  amount: {
+    pattern: w.amount.pattern,
+    decimal: lower<DecimalStyle>(w.amount.decimal),
+  },
+  currency:
+    w.currency.mode === 'FIXED'
+      ? { mode: 'fixed', code: w.currency.code }
+      : {
+          mode: 'from_email',
+          pattern: w.currency.pattern,
+          aliases: toAliases(w.currency.aliases),
+          code: fromWireCurrencyOrNull(w.currency.code),
+        },
+  merchant: w.merchant ? { pattern: w.merchant.pattern } : null,
+  date: w.date
+    ? { pattern: w.date.pattern, order: lower<DateOrder>(w.date.order) }
+    : null,
+  card: w.card ? { pattern: w.card.pattern } : null,
+})
+
+const toPatternsWire = (t: PatternsTemplate): PatternsTemplateWire => ({
+  kind: 'patterns',
+  amount: {
+    pattern: t.amount.pattern,
+    decimal: upper<DecimalStyleWire>(t.amount.decimal),
+  },
+  currency:
+    t.currency.mode === 'fixed'
+      ? { mode: 'FIXED', code: t.currency.code }
+      : {
+          mode: 'FROM_EMAIL',
+          pattern: t.currency.pattern,
+          aliases: { ...t.currency.aliases },
+          code: t.currency.code,
+        },
+  merchant: t.merchant ? { pattern: t.merchant.pattern } : null,
+  date: t.date
+    ? {
+        pattern: t.date.pattern,
+        order: upper<'DMY' | 'MDY' | 'YMD'>(t.date.order),
+      }
+    : null,
+  card: t.card ? { pattern: t.card.pattern } : null,
+})
+
+export const toTemplate = (w: TemplateWire): ExtractionTemplate =>
+  w.kind === 'patterns' ? toPatterns(w) : toAnchored(w)
+
+export const toTemplateWire = (t: ExtractionTemplate): TemplateWire =>
+  t.kind === 'patterns' ? toPatternsWire(t) : toAnchoredWire(t)
+
 const toReading = (w: FieldReadingWire): FieldReading => ({
   status: lower<ReadingStatus>(w.status),
   raw: w.raw,
@@ -264,12 +383,16 @@ export const toExtraction = (w: ExtractionWire): Extraction => ({
   amount: w.amount,
   currency: fromWireCurrencyOrNull(w.currency),
   merchant: w.merchant,
+  occurredOn: w.occurred_on ?? null,
   complete: w.complete,
   fields: {
     amount: toReading(w.fields.amount),
     currency: toReading(w.fields.currency),
     merchant: toReading(w.fields.merchant),
   },
+  dateReading: w.fields.date ? toReading(w.fields.date) : null,
+  cardLastDigits: w.card_last_digits ?? null,
+  cardReading: w.fields.card ? toReading(w.fields.card) : null,
 })
 
 export const toPickWire = (p: FieldPick): FieldPickWire => ({
@@ -316,4 +439,40 @@ export const toLearned = (w: LearnedWire): Learned => ({
     currency: toLearnedLabel(w.labels.currency),
     merchant: toLearnedLabel(w.labels.merchant),
   },
+})
+
+// --- AI-written templates -------------------------------------------------------------
+
+/** The currency the AI should read, or the one every message is booked in. */
+export type AiCurrency = LearnOptions['currency']
+
+/** A template the AI wrote from sample messages, read back over every one of them. */
+export type AiLearned = {
+  template: ExtractionTemplate
+  /** One per sample, in the order they were sent. */
+  readings: Extraction[]
+  /** Which samples the AI saw; the rest were look-alikes that only checked its pattern. */
+  sent: number[]
+  notes: string | null
+}
+
+export type AiCurrencyWire = { mode: CurrencyModeWire; code: string | null }
+
+export type AiLearnedWire = {
+  template: TemplateWire
+  readings: ExtractionWire[]
+  sent: number[]
+  notes: string | null
+}
+
+export const toAiCurrencyWire = (c: AiCurrency): AiCurrencyWire => ({
+  mode: upper<CurrencyModeWire>(c.mode),
+  code: c.mode === 'fixed' ? c.code : null,
+})
+
+export const toAiLearned = (w: AiLearnedWire): AiLearned => ({
+  template: toTemplate(w.template),
+  readings: w.readings.map(toExtraction),
+  sent: [...w.sent],
+  notes: w.notes?.trim() || null,
 })

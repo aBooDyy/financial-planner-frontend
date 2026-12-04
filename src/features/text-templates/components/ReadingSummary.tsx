@@ -4,6 +4,7 @@ import type {
 } from '#/features/text-templates/api/types'
 import { FIELD_LABEL } from '#/features/text-templates/data/fields'
 import {
+  extraDetails,
   fieldText,
   fieldTone,
   moneyText,
@@ -120,6 +121,23 @@ export function ReadingSummary({
             </li>
           )
         })}
+        {extraDetails(reading).map((detail) => (
+          <li
+            key={detail.key}
+            className="flex items-center gap-[9px] border-t border-fp-border py-1.5 text-[13px]"
+          >
+            <span
+              aria-hidden
+              className={`h-2 w-2 shrink-0 rounded-full ${TONE.ok}`}
+            />
+            <span className="w-[74px] shrink-0 font-semibold text-fp-text-2">
+              {detail.label}
+            </span>
+            <span className="min-w-0 truncate font-bold text-fp-text">
+              <bdi>{detail.text}</bdi>
+            </span>
+          </li>
+        ))}
       </ul>
     </div>
   )

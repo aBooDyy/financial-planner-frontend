@@ -16,7 +16,7 @@ import {
 import type { SampleGroup } from '#/features/email-sync/data/samples'
 import type { EmailRuleEditorModel } from '#/features/email-sync/hooks/useEmailRuleEditor'
 import type { InboxSamples } from '#/features/email-sync/hooks/useInboxSamples'
-import { useConfigLimits } from '#/lib/config/appConfig'
+import { useAiConfig, useConfigLimits } from '#/lib/config/appConfig'
 import type { CurrencyCode } from '#/lib/currency'
 import { EditorSection } from '#/features/text-templates/components/EditorSection'
 import { FieldLabels } from '#/features/text-templates/components/FieldLabels'
@@ -31,6 +31,10 @@ import { RuleRoutingForm } from './RuleRoutingForm'
 import { SampleLines } from '#/features/text-templates/components/SampleLines'
 import { SamplePicker } from './SamplePicker'
 import { TapHint } from '#/features/text-templates/components/TapHint'
+import { ReadModeSwitch } from '#/features/text-templates/components/ReadModeSwitch'
+import { initialReadMode } from '#/features/text-templates/data/aiTemplate'
+import type { ReadMode } from '#/features/text-templates/data/aiTemplate'
+import { EmailAiStep } from './EmailAiStep'
 
 type Props = {
   model: EmailRuleEditorModel
@@ -55,8 +59,14 @@ export function EmailRuleEditor({
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null)
   const limits = useConfigLimits()
+  const { ruleTemplates } = useAiConfig()
   const open = model.open
   const [browsing, setBrowsing] = useState(false)
+  const [chosenMode, setMode] = useState<ReadMode>(() =>
+    initialReadMode(ruleTemplates, open?.draft.template ?? null),
+  )
+  const mode: ReadMode = ruleTemplates ? chosenMode : 'tap'
+  const tapping = mode === 'tap'
 
   // The dialog body is reused from the inbox view and would keep its scroll offset.
   useEffect(() => {
@@ -90,6 +100,10 @@ export function EmailRuleEditor({
     merchantReading?.status === 'heuristic' ? merchantReading.line : null
   const problem = model.saveProblems.byRule.get(open.index)
   const learnedNow = model.current && draft.template !== null
+  const switchMode = (next: ReadMode) => {
+    setMode(next)
+    if (next === 'ai') model.setTarget(null)
+  }
 
   const choose = (group: SampleGroup) => {
     model.chooseSample(
@@ -151,22 +165,26 @@ export function EmailRuleEditor({
           ) : null}
           {sample && !browsing ? (
             <>
-              <FieldTargetChips
-                target={target}
-                picks={mapping.picks}
-                options={mapping.options}
-                onTarget={model.setTarget}
-              />
-              <TapHint target={target} labelFor={labelFor} />
-              <FieldLabels
-                picks={mapping.picks}
-                options={mapping.options}
-                labels={learned?.labels ?? null}
-                pending={model.learning.pending}
-                labelFor={labelFor}
-                onLabelMode={model.setLabelMode}
-                onAuto={model.clearLabel}
-              />
+              {tapping ? (
+                <>
+                  <FieldTargetChips
+                    target={target}
+                    picks={mapping.picks}
+                    options={mapping.options}
+                    onTarget={model.setTarget}
+                  />
+                  <TapHint target={target} labelFor={labelFor} />
+                  <FieldLabels
+                    picks={mapping.picks}
+                    options={mapping.options}
+                    labels={learned?.labels ?? null}
+                    pending={model.learning.pending}
+                    labelFor={labelFor}
+                    onLabelMode={model.setLabelMode}
+                    onAuto={model.clearLabel}
+                  />
+                </>
+              ) : null}
               <SampleLines
                 sample={sample}
                 heading={{
@@ -175,7 +193,7 @@ export function EmailRuleEditor({
                 }}
                 picks={mapping.picks}
                 options={mapping.options}
-                target={target}
+                target={tapping ? target : null}
                 merchantGuess={merchantGuess}
                 labelMarks={labelLineMarks(
                   mapping.picks,
@@ -183,7 +201,7 @@ export function EmailRuleEditor({
                   learned?.labels ?? null,
                 )}
                 labelMode={labelModeOf(sample, mapping.picks, labelFor)}
-                onTap={tap}
+                onTap={tapping ? tap : () => undefined}
               />
             </>
           ) : null}
@@ -204,12 +222,31 @@ export function EmailRuleEditor({
             ) : null
           }
         >
+          {ruleTemplates && sample ? (
+            <ReadModeSwitch mode={mode} onMode={switchMode} />
+          ) : null}
           {!sample ? (
             <p className="text-[12.5px] leading-[1.5] text-fp-text-2">
               {draft.template
                 ? `${describeTemplate(draft.template)}. Pick a sample email to change it.`
                 : 'Pick a sample email first.'}
             </p>
+          ) : !tapping ? (
+            <>
+              {draft.template?.kind === 'patterns' && learnedNow ? (
+                <p className="text-[12.5px] leading-[1.5] text-fp-text-2">
+                  {describeTemplate(draft.template)}.
+                </p>
+              ) : null}
+              <EmailAiStep
+                key={sample.id ?? sample.subject}
+                model={model}
+                sample={sample}
+                similar={mapping.similar}
+                groups={groups}
+                online={online}
+              />
+            </>
           ) : (
             <>
               {amountLine !== null && amountPick ? (

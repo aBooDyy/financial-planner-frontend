@@ -7,6 +7,8 @@ import type {
 import { fromWireTxType, toWireTxType } from '#/features/transactions/api/types'
 import type { TxType, TxTypeWire } from '#/features/transactions/api/types'
 import type {
+  AiLearned,
+  AiLearnedWire,
   Extraction,
   ExtractionTemplate,
   ExtractionWire,
@@ -18,6 +20,7 @@ import type {
   TemplateWire,
 } from '#/features/text-templates/api/types'
 import {
+  toAiLearned,
   toExtraction,
   toLearned,
   toLearnOptionsWire,
@@ -343,6 +346,13 @@ export type LearnRequestWire = {
   similar: EmailSampleWire[]
 }
 
+/** An AI-written template, and the filter the sample emails suggest. */
+export type AiLearnResult = AiLearned & { suggestedFilter: RuleFilter }
+
+export type AiLearnResultWire = AiLearnedWire & {
+  suggested_filter: RuleFilterWire
+}
+
 export type LearnResultWire = LearnedWire & {
   similar: ExtractionWire[]
   suggested_filter: RuleFilterWire
@@ -510,6 +520,11 @@ export const toLearnRequestWire = (r: LearnRequest): LearnRequestWire => ({
   picks: toPicksWire(r.picks),
   options: toLearnOptionsWire(r.options),
   similar: r.similar.map(toSampleWire),
+})
+
+export const toAiLearnResult = (w: AiLearnResultWire): AiLearnResult => ({
+  ...toAiLearned(w),
+  suggestedFilter: toFilter(w.suggested_filter),
 })
 
 export const toLearnResult = (w: LearnResultWire): LearnResult => ({

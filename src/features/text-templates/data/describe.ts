@@ -1,5 +1,7 @@
 import type {
+  AnchoredTemplate,
   ExtractionTemplate,
+  PatternsTemplate,
   TemplateLabel,
 } from '#/features/text-templates/api/types'
 import { describeLabel } from './labels'
@@ -14,6 +16,26 @@ const sameLabel = (a: TemplateLabel | null, b: TemplateLabel | null) =>
  */
 export function describeTemplate(template: ExtractionTemplate | null): string {
   if (!template) return 'Nothing to read yet'
+  return template.kind === 'patterns'
+    ? describePatterns(template)
+    : describeAnchored(template)
+}
+
+/** "AI pattern reads amount, currency, merchant, date, card" — or "always SAR" for a fixed one. */
+function describePatterns(template: PatternsTemplate): string {
+  const parts = [
+    'amount',
+    template.currency.mode === 'fixed'
+      ? `always ${template.currency.code}`
+      : 'currency',
+  ]
+  if (template.merchant) parts.push('merchant')
+  if (template.date) parts.push('date')
+  if (template.card) parts.push('card')
+  return `AI pattern reads ${parts.join(', ')}`
+}
+
+function describeAnchored(template: AnchoredTemplate): string {
   const { amount, currency, merchant } = template
   const parts = [`amount ${describeLabel(amount.label)}`]
   parts.push(

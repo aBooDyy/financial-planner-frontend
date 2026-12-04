@@ -515,3 +515,87 @@ describe('openRuleEdited', () => {
     expect(openRuleEdited(seeded)).toBe(true)
   })
 })
+
+describe('ruleEditorReducer — a template the AI wrote', () => {
+  const PATTERNS: ExtractionTemplate = {
+    kind: 'patterns',
+    amount: { pattern: 'Amount: SAR ([\\d.,]+)', decimal: 'dot' },
+    currency: {
+      mode: 'from_email',
+      pattern: 'Amount: (SAR)',
+      aliases: {},
+      code: 'SAR',
+    },
+    merchant: { pattern: 'At: (.+)' },
+    date: null,
+    card: { pattern: 'card (\\d{4})' },
+  }
+  const aiResult = {
+    template: PATTERNS,
+    readings: [],
+    sent: [0],
+    notes: null,
+    suggestedFilter: {
+      senders: ['alerts@bank.com'],
+      subjectAny: ['Purchase'],
+      bodyAny: [],
+      excludeAny: [],
+    },
+  }
+
+  it('takes the template, drops the taps and counts it as learned', () => {
+    const line = SAMPLE.bodyLines[1]
+    const state = run(
+      loaded(),
+      { type: 'add' },
+      { type: 'useSample', sample: SAMPLE, similar: [] },
+      { type: 'pick', pick: pickForLine(line, 1, 'amount') },
+      { type: 'aiLearned', result: aiResult },
+    )
+    const open = state.open!
+    expect(open.draft.template).toEqual(PATTERNS)
+    expect(open.aiLearned).toBe(true)
+    expect(open.mapping.picks.amount).toBeNull()
+    expect(open.target).toBeNull()
+    expect(templateCurrent(open)).toBe(true)
+    expect(open.draft.filter.subjectAny).toEqual(['Purchase'])
+    expect(sendable(open.draft)?.template.kind).toBe('patterns')
+    expect(describeTemplate(open.draft.template)).toBe(
+      'AI pattern reads amount, currency, merchant, card',
+    )
+  })
+
+  it('lets a later tap-learned template replace it', () => {
+    const line = SAMPLE.bodyLines[1]
+    let state = run(
+      loaded(),
+      { type: 'add' },
+      { type: 'useSample', sample: SAMPLE, similar: [] },
+      { type: 'aiLearned', result: aiResult },
+      { type: 'target', target: 'amount' },
+      { type: 'pick', pick: pickForLine(line, 1, 'amount') },
+      { type: 'pick', pick: { line: 1, start: 8, end: 11 } },
+    )
+    expect(templateCurrent(state.open!)).toBe(false)
+    const signature = signatureOf(learnRequestOf(state.open!.mapping))!
+    state = ruleEditorReducer(state, {
+      type: 'learned',
+      signature,
+      result: learnResult(),
+    })
+    expect(state.open?.aiLearned).toBe(false)
+    expect(state.open?.draft.template?.kind).toBe('anchored_lines')
+    expect(templateCurrent(state.open!)).toBe(true)
+  })
+
+  it('keeps a filter the user edited', () => {
+    const state = run(
+      loaded(),
+      { type: 'add' },
+      { type: 'useSample', sample: SAMPLE, similar: [] },
+      { type: 'editFilter', patch: { subjectAny: ['Mine'] } },
+      { type: 'aiLearned', result: aiResult },
+    )
+    expect(state.open?.draft.filter.subjectAny).toEqual(['Mine'])
+  })
+})

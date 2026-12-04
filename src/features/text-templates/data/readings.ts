@@ -3,7 +3,9 @@ import type {
   Extraction,
   FieldReading,
 } from '#/features/text-templates/api/types'
+import { cardLabel } from '#/lib/cardDigits'
 import { formatMoney } from '#/lib/currency'
+import { parseISODate } from '#/lib/date'
 
 export type ReadingTone = 'ok' | 'warn' | 'idle'
 
@@ -48,7 +50,42 @@ export const moneyText = (extraction: Extraction): string | null =>
     ? formatMoney(extraction.amount, extraction.currency)
     : null
 
-/** A one-line summary for a list of samples: "SAR 38.50 · Jarir" or the first problem. */
+/** "Dec 4, 2026" for the ISO date a message states; the ISO text when it doesn't parse. */
+export function readDateText(iso: string): string {
+  const day = parseISODate(iso)
+  return day
+    ? day.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : iso
+}
+
+/** What a reading found beyond the money and merchant: the date and the card, when read. */
+export function extraDetails(
+  extraction: Extraction,
+): { key: 'date' | 'card'; label: string; text: string }[] {
+  const details: { key: 'date' | 'card'; label: string; text: string }[] = []
+  if (extraction.occurredOn)
+    details.push({
+      key: 'date',
+      label: 'Date',
+      text: readDateText(extraction.occurredOn),
+    })
+  if (extraction.cardLastDigits)
+    details.push({
+      key: 'card',
+      label: 'Card',
+      text: `••${extraction.cardLastDigits}`,
+    })
+  return details
+}
+
+/**
+ * A one-line summary for a list of samples: "SAR 38.50 · Jarir · Dec 4, 2026 · Card ••1234",
+ * or the first problem.
+ */
 export function extractionLine(extraction: Extraction): string {
   const money = moneyText(extraction)
   if (!money) {
@@ -57,7 +94,12 @@ export function extractionLine(extraction: Extraction): string {
     )
     return failing ? fieldText(failing, extraction.fields[failing]) : 'Not read'
   }
-  return extraction.merchant ? `${money} · ${extraction.merchant}` : money
+  const parts = [money]
+  if (extraction.merchant) parts.push(extraction.merchant)
+  if (extraction.occurredOn) parts.push(readDateText(extraction.occurredOn))
+  if (extraction.cardLastDigits)
+    parts.push(cardLabel(extraction.cardLastDigits))
+  return parts.join(' · ')
 }
 
 /** "Read 11 of 12 similar samples" — how well the template holds across its group. */

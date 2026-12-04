@@ -412,7 +412,8 @@ ISO instant: when its email or SMS arrived). It is server-set and read-only — 
 sends it, and every local edit spreads the existing row, so it survives. `TxRow.time` /
 `TransferRow.time` render it on this device's clock (`formatTimeOfDay`, `lib/date.ts`) at the
 head of the meta line; manual entries (and rows cached before it existed) have none. Rows
-still sort by date then id; the day stays the user's `date`.
+still sort by date then id; the day stays the user's `date`. Likewise `cardLastDigits` (`card_last_digits`, server-set from the import when its rule read
+the card): `TxRow.card` shows "Card ••1234" after the time.
 
 ### How the page reads the ledger
 

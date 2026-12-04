@@ -1,5 +1,9 @@
+import { toAiCurrencyWire } from '#/features/text-templates/api/types'
+import type { AiCurrency } from '#/features/text-templates/api/types'
 import { http } from '#/lib/http'
 import type {
+  AiLearnResult,
+  AiLearnResultWire,
   AuthorizeUrlWire,
   ConnectionWire,
   EmailConnection,
@@ -22,6 +26,7 @@ import type {
   UpdateConnectionWire,
 } from './types'
 import {
+  toAiLearnResult,
   toConnection,
   toLearnRequestWire,
   toLearnResult,
@@ -112,6 +117,19 @@ export const emailSyncApi = {
         toLearnRequestWire(request),
       )
       .then(toLearnResult),
+
+  /** A template written by the AI from sample emails, read back over each. Writes nothing. */
+  aiLearn: (
+    id: string,
+    samples: EmailSample[],
+    currency: AiCurrency,
+  ): Promise<AiLearnResult> =>
+    http
+      .post<AiLearnResultWire>(`${connPath(id)}/rules/ai-learn`, {
+        samples: samples.map(toSampleWire),
+        currency: toAiCurrencyWire(currency),
+      })
+      .then(toAiLearnResult),
 
   /** Writes nothing. `rules` tries unsaved rules instead of the saved ones. */
   test: (

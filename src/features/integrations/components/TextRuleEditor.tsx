@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { TextRule } from '#/features/integrations/api/ruleTypes'
 import type { OpenRule } from '#/features/integrations/data/ruleEditorState'
 import { templateCurrent } from '#/features/integrations/data/ruleEditorState'
@@ -6,6 +7,9 @@ import type { RuleEditorModel } from '#/features/integrations/hooks/useRuleEdito
 import { EditorSection } from '#/features/text-templates/components/EditorSection'
 import type { Tapping } from '#/features/text-templates/data/tapping'
 import type { WalletGroupOption } from '#/features/wallets/data/selectors'
+import { initialReadMode } from '#/features/text-templates/data/aiTemplate'
+import type { ReadMode } from '#/features/text-templates/data/aiTemplate'
+import { useAiConfig } from '#/lib/config/appConfig'
 import type { CurrencyCode } from '#/lib/currency'
 import { TextFilterForm } from './TextFilterForm'
 import { TextReadingStep } from './TextReadingStep'
@@ -41,6 +45,15 @@ export function TextRuleEditor({
   maxBytes,
 }: Props) {
   const focus = model.dryRun.result?.focus ?? null
+  const { ruleTemplates } = useAiConfig()
+  const [chosenMode, setMode] = useState<ReadMode>(() =>
+    initialReadMode(ruleTemplates, text.template),
+  )
+  const mode: ReadMode = ruleTemplates ? chosenMode : 'tap'
+  const switchMode = (next: ReadMode) => {
+    setMode(next)
+    if (next === 'ai') model.tap({ type: 'target', target: null })
+  }
 
   return (
     <div className="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
@@ -52,6 +65,7 @@ export function TextRuleEditor({
           pathError={problem?.textPath}
           online={online}
           maxBytes={maxBytes}
+          tapMode={mode === 'tap'}
         />
       </div>
 
@@ -62,6 +76,9 @@ export function TextRuleEditor({
           text={text}
           current={templateCurrent(open)}
           baseCurrency={baseCurrency}
+          mode={ruleTemplates ? mode : null}
+          onMode={switchMode}
+          online={online}
         />
         {problem?.template ? (
           <p role="alert" className="text-[12px] font-semibold text-fp-danger">

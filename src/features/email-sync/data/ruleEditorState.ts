@@ -1,4 +1,5 @@
 import type {
+  AiLearnResult,
   EmailRuleDraft,
   EmailRuleSet,
   EmailSample,
@@ -6,6 +7,7 @@ import type {
   RuleFilter,
 } from '#/features/email-sync/api/types'
 import {
+  NO_PICKS,
   learnRequestOf,
   signatureOf,
 } from '#/features/text-templates/data/mapping'
@@ -29,6 +31,8 @@ export type OpenRule = Tapping<EmailSample> & {
   isNew: boolean
   /** The learn request the draft's template answers; null when it came with the rule. */
   learnedFor: string | null
+  /** The draft's template was written by the AI; taps learned after it replace it. */
+  aiLearned: boolean
   /**
    * The filter still says only what the sample suggested, so a learned suggestion may refine
    * it. The first edit by hand makes it the user's.
@@ -73,6 +77,7 @@ export type RuleEditorAction =
   | { type: 'useSample'; sample: EmailSample; similar: EmailSample[] }
   | TappingAction
   | { type: 'learned'; signature: string; result: LearnResult }
+  | { type: 'aiLearned'; result: AiLearnResult }
   | { type: 'startFrom'; ruleId: string | null; rulesMax: number }
 
 export const initialRuleEditorState = (): RuleEditorState => ({
@@ -89,6 +94,7 @@ const opened = (index: number, draft: RuleDraft, isNew: boolean): OpenRule => ({
   draft,
   isNew,
   learnedFor: null,
+  aiLearned: false,
   autoFilter: isNew,
 })
 
@@ -217,6 +223,25 @@ export function ruleEditorReducer(
         return {
           ...open,
           learnedFor: action.signature,
+          aiLearned: false,
+          draft: { ...open.draft, template: action.result.template, filter },
+        }
+      })
+    case 'aiLearned':
+      return withOpen(state, (open) => {
+        const suggested = action.result.suggestedFilter
+        const filter =
+          open.autoFilter && suggested.senders.length > 0
+            ? mergeFilter(open.draft.filter, suggested)
+            : open.draft.filter
+        return {
+          ...open,
+          // The AI's template answers no taps, so none are left to contradict it.
+          mapping: { ...open.mapping, picks: NO_PICKS },
+          target: null,
+          labelFor: null,
+          learnedFor: null,
+          aiLearned: true,
           draft: { ...open.draft, template: action.result.template, filter },
         }
       })
@@ -237,11 +262,13 @@ export function ruleEditorReducer(
 
 /**
  * Whether the open rule's template answers the picks on screen. A rule opened without a
- * sample keeps the template it came with; once a sample is mapped, only a template learned
- * from exactly those picks will do.
+ * sample keeps the template it came with, as does one the AI wrote until something is
+ * tapped; otherwise only a template learned from exactly those picks will do.
  */
 export function templateCurrent(open: OpenRule): boolean {
   if (!open.mapping.sample) return open.draft.template !== null
+  const tapped = Object.values(open.mapping.picks).some(Boolean)
+  if (open.aiLearned && !tapped) return open.draft.template !== null
   const signature = signatureOf(learnRequestOf(open.mapping))
   return signature !== null && signature === open.learnedFor
 }

@@ -530,6 +530,8 @@ export type TxRow = {
   tag: TxTag | null
   /** "2:32 PM" when its email or SMS said when; null for a manual entry. */
   time: string | null
+  /** The last digits of the card its email or SMS named; null when none. */
+  card: string | null
   amountStr: string
 }
 
@@ -670,6 +672,7 @@ function txRowOf(t: FlowTxn, ctx: ActivityContext): TxRow {
     isIncome: isInc,
     tag: txTagOf(t),
     time: timeOf(t),
+    card: t.cardLastDigits ?? null,
     amountStr: `${isInc ? '+' : '−'}${formatMoney(toBase(t, ctx.data), ctx.data.base)}`,
   }
 }

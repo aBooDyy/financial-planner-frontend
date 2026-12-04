@@ -46,7 +46,12 @@ import {
   ruleProblems,
 } from '#/features/integrations/data/ruleErrors'
 import type { RuleProblems } from '#/features/integrations/data/ruleErrors'
-import type { Learned, LearnRequest } from '#/features/text-templates/api/types'
+import type {
+  AiCurrency,
+  AiLearned,
+  Learned,
+  LearnRequest,
+} from '#/features/text-templates/api/types'
 import {
   learnRequestOf,
   signatureOf,
@@ -116,6 +121,10 @@ export type RuleEditorModel = {
    * a new rule (or the first, when the set is full).
    */
   startFromPayload: (text: string, ruleId: string | null) => void
+  /** Asks the AI for a text rule template read from these messages. Stable across renders. */
+  aiLearn: (messages: string[], currency: AiCurrency) => Promise<AiLearned>
+  /** Puts an AI-written template into the open text rule. Stable across renders. */
+  applyAi: (result: AiLearned) => void
   /** Replace the saved set with this one. True when there was nothing to save or it saved. */
   save: () => Promise<boolean>
 }
@@ -304,6 +313,17 @@ export function useRuleEditor({
     }
   }, [keyId])
 
+  const aiLearn = useCallback(
+    (messages: string[], currency: AiCurrency) =>
+      integrationRulesApi.aiLearn(keyId, messages, currency),
+    [keyId],
+  )
+  const applyAi = useCallback(
+    (result: AiLearned) =>
+      dispatch({ type: 'aiLearned', template: result.template }),
+    [],
+  )
+
   return {
     status: state.status,
     rules: state.rules,
@@ -353,6 +373,8 @@ export function useRuleEditor({
     },
     loadLastPayload,
     startFromPayload,
+    aiLearn,
+    applyAi,
     save,
   }
 }

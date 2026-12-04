@@ -7,7 +7,10 @@ import { ReadingOptions } from '#/features/text-templates/components/ReadingOpti
 import { ReadingSummary } from '#/features/text-templates/components/ReadingSummary'
 import { describeTemplate } from '#/features/text-templates/data/describe'
 import type { Tapping } from '#/features/text-templates/data/tapping'
+import { ReadModeSwitch } from '#/features/text-templates/components/ReadModeSwitch'
+import type { ReadMode } from '#/features/text-templates/data/aiTemplate'
 import type { CurrencyCode } from '#/lib/currency'
+import { TextAiStep } from './TextAiStep'
 
 type Props = {
   model: RuleEditorModel
@@ -15,6 +18,10 @@ type Props = {
   text: TextRule
   current: boolean
   baseCurrency: CurrencyCode
+  /** How the rule is taught; null when only tapping is offered. */
+  mode: ReadMode | null
+  onMode: (mode: ReadMode) => void
+  online: boolean
 }
 
 /** Step 2 of a text rule: which number is the amount, how it is written, and what it reads. */
@@ -24,6 +31,9 @@ export function TextReadingStep({
   text,
   current,
   baseCurrency,
+  mode,
+  onMode,
+  online,
 }: Props) {
   const { sample, picks, options } = tapping.mapping
   const learnedNow = current && text.template !== null
@@ -51,7 +61,22 @@ export function TextReadingStep({
         ) : null
       }
     >
-      {!sample ? (
+      {mode && sample ? <ReadModeSwitch mode={mode} onMode={onMode} /> : null}
+      {sample && mode === 'ai' ? (
+        <>
+          {text.template?.kind === 'patterns' && learnedNow ? (
+            <p className="text-[12.5px] leading-[1.5] text-fp-text-2">
+              {describeTemplate(text.template)}.
+            </p>
+          ) : null}
+          <TextAiStep
+            key={sample.bodyLines.join('\n')}
+            model={model}
+            tapping={tapping}
+            online={online}
+          />
+        </>
+      ) : !sample ? (
         <p className="text-[12.5px] leading-[1.5] text-fp-text-2">
           {text.template
             ? `${describeTemplate(text.template)}. Paste a sample message to change it.`
@@ -75,8 +100,8 @@ export function TextReadingStep({
             detectedCurrency={model.learned?.reading.currency ?? null}
             baseCurrency={baseCurrency}
             onDecimal={(style) => model.tap({ type: 'decimal', style })}
-            onCurrency={(mode, code) =>
-              model.tap({ type: 'currency', mode, code })
+            onCurrency={(currencyMode, code) =>
+              model.tap({ type: 'currency', mode: currencyMode, code })
             }
           />
           <ReadingSummary

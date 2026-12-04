@@ -3,6 +3,7 @@ import { TX_TAG_LABEL } from '#/features/transactions/data/selectors'
 import { SeparatedItem } from '#/components/SeparatedItem'
 import { SeparatedWrap } from '#/components/SeparatedWrap'
 import { TagPill } from '#/components/TagPill'
+import { cardLabel } from '#/lib/cardDigits'
 
 const PATH_GAP = 9
 const GROUP_GAP = 15
@@ -26,7 +27,7 @@ function PathItems({
 }
 
 /**
- * The time it arrived (when its source said), the tag, category path and wallet path under a
+ * The time it arrived and the card it was paid with (when its source said), the tag, category path and wallet path under a
  * row's title. Short of room it breaks between category and wallet first, then within each path.
  */
 export function TxRowMeta({ row }: { row: TxRow }) {
@@ -38,6 +39,13 @@ export function TxRowMeta({ row }: { row: TxRow }) {
           {row.time ? (
             <SeparatedItem>
               <span className="whitespace-nowrap tabular-nums">{row.time}</span>
+            </SeparatedItem>
+          ) : null}
+          {row.card ? (
+            <SeparatedItem>
+              <span className="whitespace-nowrap tabular-nums">
+                {cardLabel(row.card)}
+              </span>
             </SeparatedItem>
           ) : null}
           {row.tag ? (

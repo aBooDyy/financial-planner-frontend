@@ -29,6 +29,14 @@ const importWire = (): InboundImportWire => ({
 })
 
 describe('inbound-import wire mappers', () => {
+  it('maps the card digits the rule read, and none when absent', () => {
+    expect(
+      toInboundImport({ ...importWire(), card_last_digits: '4471' })
+        .cardLastDigits,
+    ).toBe('4471')
+    expect(toInboundImport(importWire()).cardLastDigits).toBeNull()
+  })
+
   it('maps an inbox import (minor-unit amount, lowercase enums) to the domain shape', () => {
     const i = toInboundImport(importWire())
     expect(i.source).toBe('inbox')

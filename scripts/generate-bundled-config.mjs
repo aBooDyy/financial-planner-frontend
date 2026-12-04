@@ -40,6 +40,7 @@ const CONSTANT_LIMIT_KEYS = [
   ['SAFE_HORIZON_DAYS_MIN', 'safeHorizonDaysMin'],
   ['SAFE_HORIZON_DAYS_MAX', 'safeHorizonDaysMax'],
   ['AI_PROMPT_MAX', 'aiPromptMax'],
+  ['AI_TEMPLATE_SAMPLES_MAX', 'aiTemplateSamplesMax'],
 ]
 
 const MIN_CURRENCIES = 100
@@ -201,7 +202,7 @@ ${limitLines}
     webhookPath: ${quote(webhookPath)},
   },
   // Off until a fresh \`GET /config\` says this deployment has a model key.
-  ai: { categoryPlans: false },
+  ai: { categoryPlans: false, ruleTemplates: false },
 }
 `
 }

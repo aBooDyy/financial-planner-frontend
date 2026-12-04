@@ -61,6 +61,7 @@ const view: ActivityListView = {
           isIncome: false,
           tag: null,
           time: null,
+          card: null,
           amountStr: '−SAR 12',
         },
         {
@@ -75,6 +76,7 @@ const view: ActivityListView = {
           isIncome: false,
           tag: null,
           time: null,
+          card: null,
           amountStr: '−SAR 8',
         },
         {

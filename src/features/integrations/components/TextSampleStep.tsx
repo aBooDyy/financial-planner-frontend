@@ -26,6 +26,8 @@ type Props = {
   pathError?: string
   online: boolean
   maxBytes: number
+  /** Taps on the lines teach the rule; false while the AI reads it instead. */
+  tapMode?: boolean
 }
 
 const kb = (bytes: number) => Math.round(bytes / 1024)
@@ -68,6 +70,7 @@ export function TextSampleStep({
   pathError,
   online,
   maxBytes,
+  tapMode = true,
 }: Props) {
   const sample = tapping.mapping.sample
   const { reading } = model
@@ -139,32 +142,38 @@ export function TextSampleStep({
       ) : null}
       {showLines ? (
         <>
-          <FieldTargetChips
-            target={target}
-            picks={mapping.picks}
-            options={mapping.options}
-            onTarget={(field) => model.tap({ type: 'target', target: field })}
-          />
-          <TapHint target={target} labelFor={labelFor} />
-          <FieldLabels
-            picks={mapping.picks}
-            options={mapping.options}
-            labels={labels}
-            pending={model.learning.pending}
-            labelFor={labelFor}
-            onLabelMode={(field) => model.tap({ type: 'labelMode', field })}
-            onAuto={(field) => model.tap({ type: 'clearLabel', field })}
-          />
+          {tapMode ? (
+            <>
+              <FieldTargetChips
+                target={target}
+                picks={mapping.picks}
+                options={mapping.options}
+                onTarget={(field) =>
+                  model.tap({ type: 'target', target: field })
+                }
+              />
+              <TapHint target={target} labelFor={labelFor} />
+              <FieldLabels
+                picks={mapping.picks}
+                options={mapping.options}
+                labels={labels}
+                pending={model.learning.pending}
+                labelFor={labelFor}
+                onLabelMode={(field) => model.tap({ type: 'labelMode', field })}
+                onAuto={(field) => model.tap({ type: 'clearLabel', field })}
+              />
+            </>
+          ) : null}
           <SampleLines
             sample={sample}
             noun="message"
             picks={mapping.picks}
             options={mapping.options}
-            target={target}
+            target={tapMode ? target : null}
             merchantGuess={merchantGuess}
             labelMarks={labelLineMarks(mapping.picks, mapping.options, labels)}
             labelMode={labelModeOf(sample, mapping.picks, labelFor)}
-            onTap={tap}
+            onTap={tapMode ? tap : () => undefined}
           />
         </>
       ) : (

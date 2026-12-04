@@ -315,6 +315,8 @@ export type LocalTransaction = {
    * stored before it existed, and manual entries, lack it.
    */
   occurredAt?: string | null
+  /** The last digits of the card or account the import named. Server-set and read-only. */
+  cardLastDigits?: string | null
   transferId: string | null
   /** The planned item this transaction settles, if any. Never set on a transfer leg. */
   plannedId: string | null
@@ -535,6 +537,8 @@ export type LocalInboundImport = {
   occurredOn: string | null
   /** When the email or SMS arrived (ISO instant); absent on rows cached before it existed. */
   receivedAt?: string | null
+  /** The last digits of the card or account the message names, when its rule reads them. */
+  cardLastDigits?: string | null
   amount: number | null
   currency: CurrencyCode | null
   suggestedMerchant: string | null

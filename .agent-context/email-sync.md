@@ -197,6 +197,16 @@ a rule that has nothing to read yet — exactly what a test sends.
 (`inboundImportsApi.getImport`) as the sample. The queue links here without importing this
 slice.
 
+**Let AI read it.** With `ai.ruleTemplates`, step 2 offers `ReadModeSwitch`. AI mode renders
+`EmailAiStep`: `aiLayouts(sample, similar, groups, senders)` lists the sample's own layout
+(sample + similar) and every other layout (group) of the rule's senders; `AiLayoutChecklist`
+ticks whole layouts (the sample's by default) and `aiSamplesOf` flattens the ticked ones, each
+email once, capped at `aiTemplateSamplesMax`. "Write the pattern" calls
+`emailSyncApi.aiLearn` (`POST …/rules/ai-learn`, with the reading options' currency); the
+answer dispatches `aiLearned` — template in, `suggestedFilter` applied while the filter is still
+auto, picks cleared, `aiLearned: true` (`templateCurrent` honours it until a tap). Tests:
+`data/aiExamples.test.ts`, the AI block of `ruleEditorState.test.ts`.
+
 ## Sync now
 
 `useEmailSyncBootstrap` still fires one scan per app load with **no options** — the automatic

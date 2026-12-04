@@ -1,5 +1,6 @@
 import type { LocalInboundImport } from '#/db/types'
 import { formatTimeOfDay, parseISODate } from '#/lib/date'
+import { cardLabel } from '#/lib/cardDigits'
 import { formatMoney } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
 import type { EditorTxType } from '#/features/transactions/hooks/useTxEditor'
@@ -37,6 +38,7 @@ export function PendingImportHeader({
   const day = dayOf(item.occurredOn)
   const time = item.receivedAt ? formatTimeOfDay(item.receivedAt) : null
   const when = [day, time].filter(Boolean).join(', ')
+  const card = item.cardLastDigits ? ` · ${cardLabel(item.cardLastDigits)}` : ''
 
   return (
     <div className="flex items-center gap-3">
@@ -53,6 +55,7 @@ export function PendingImportHeader({
           <span className="truncate">
             {item.sourceLabel ?? item.sourceRef}
             {when ? ` · ${when}` : ''}
+            {card}
           </span>
         </div>
       </div>
