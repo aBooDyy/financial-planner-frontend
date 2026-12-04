@@ -310,6 +310,11 @@ export type LocalTransaction = {
   date: string
   note: string | null
   source: string | null
+  /**
+   * When the email or SMS it came from arrived (ISO instant). Server-set and read-only; rows
+   * stored before it existed, and manual entries, lack it.
+   */
+  occurredAt?: string | null
   transferId: string | null
   /** The planned item this transaction settles, if any. Never set on a transfer leg. */
   plannedId: string | null
@@ -528,6 +533,8 @@ export type LocalInboundImport = {
   sourceLabel: string | null
   subject: string | null
   occurredOn: string | null
+  /** When the email or SMS arrived (ISO instant); absent on rows cached before it existed. */
+  receivedAt?: string | null
   amount: number | null
   currency: CurrencyCode | null
   suggestedMerchant: string | null

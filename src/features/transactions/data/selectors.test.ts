@@ -34,6 +34,7 @@ import type {
   TransferRow,
   TxRow,
 } from './selectors'
+import { formatTimeOfDay } from '#/lib/date'
 import { buildMonthlyFlow } from '#/features/wallets/data/monthlyFlow'
 import { addDays, fmtK, parseISO, periodOf, ymd } from './planning'
 import type { Period } from './planning'
@@ -747,6 +748,17 @@ describe('resolving through the catalog', () => {
     )
     expect(rows[0].catPath).toEqual(['Dining', 'Cafés'])
     expect(rows[0].categoryId).toBe('dining-cafes')
+  })
+
+  it('shows the time an imported entry arrived, and none for a manual one', () => {
+    const arrived = '2026-06-10T11:30:00Z'
+    const rows = txRows(
+      list([tx({ id: 'imported', occurredAt: arrived }), tx({ id: 'manual' })])
+        .groups[0].rows,
+    )
+    const time = (id: string) => rows.find((r) => r.id === id)?.time
+    expect(time('imported')).toBe(formatTimeOfDay(arrived))
+    expect(time('manual')).toBeNull()
   })
 
   it('titles a note-less row with its subcategory, not the parent', () => {

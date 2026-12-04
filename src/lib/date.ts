@@ -59,6 +59,19 @@ export const formatRelativeTime = (
   return format.format(0, 'second')
 }
 
+/** "2:32 PM" — an instant's time of day on this device's clock; null when unreadable. */
+export const formatTimeOfDay = (
+  iso: string,
+  locale = 'en-US',
+): string | null => {
+  const at = new Date(iso)
+  if (Number.isNaN(at.getTime())) return null
+  return new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(at)
+}
+
 export const formatDate = (
   d: Date,
   fmt: DateFormat = DEFAULT_DATE_FORMAT,

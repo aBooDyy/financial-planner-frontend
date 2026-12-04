@@ -38,6 +38,11 @@ export function TransferActivityRow({
       <div className="flex min-w-0 flex-col gap-px">
         <span className="truncate text-[14px] font-semibold">{row.name}</span>
         <span className="flex min-w-0 items-center gap-[6px] text-[12px] text-fp-text-3">
+          {row.time ? (
+            <span className="flex-none whitespace-nowrap tabular-nums">
+              {row.time} ·
+            </span>
+          ) : null}
           <WalletTag name={row.fromName} color={row.fromColor} />
           <ArrowRight
             size={12}

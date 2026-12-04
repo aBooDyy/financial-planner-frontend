@@ -89,7 +89,8 @@ The header counts drafts that still need details, so filling one in updates "1 n
 
 **The card** (`ReviewCard`) is kept short — what matters first, the rest folded. Up front: the
 header (`PendingImportHeader`: initial, who — the merchant title-cased by `displayName`, else the
-source — source · day, the amount or _Needs details_), then `ReviewFields` — the amount as the
+source — source · day and, when the source said, the arrival time from `receivedAt`, the amount
+or _Needs details_), then `ReviewFields` — the amount as the
 shared `AmountWell` (the add dialog's tinted lead, toned by type, asking `AMOUNT_QUESTION`) with
 the account beneath as a "Paid from / Paid into" pill (the review's own wallet `Select` wearing
 `TxAccountPill`'s `ACCOUNT_PILL` trigger; the modal has no scope sections to feed `TxAccountPill`

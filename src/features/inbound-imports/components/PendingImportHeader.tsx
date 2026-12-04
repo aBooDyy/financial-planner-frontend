@@ -1,5 +1,5 @@
 import type { LocalInboundImport } from '#/db/types'
-import { parseISODate } from '#/lib/date'
+import { formatTimeOfDay, parseISODate } from '#/lib/date'
 import { formatMoney } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
 import type { EditorTxType } from '#/features/transactions/hooks/useTxEditor'
@@ -35,6 +35,9 @@ export function PendingImportHeader({
   currency,
 }: Props) {
   const day = dayOf(item.occurredOn)
+  const time = item.receivedAt ? formatTimeOfDay(item.receivedAt) : null
+  const when = [day, time].filter(Boolean).join(', ')
+
   return (
     <div className="flex items-center gap-3">
       <span
@@ -49,7 +52,7 @@ export function PendingImportHeader({
           <SourceChip source={item.source} />
           <span className="truncate">
             {item.sourceLabel ?? item.sourceRef}
-            {day ? ` · ${day}` : ''}
+            {when ? ` · ${when}` : ''}
           </span>
         </div>
       </div>

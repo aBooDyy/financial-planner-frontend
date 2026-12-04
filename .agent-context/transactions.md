@@ -405,6 +405,15 @@ the id is live and of the row's type, and a spend ↔ income switch keeps the pi
 render `<Icon>`/`IconChip` directly rather than round-tripping a slug
 through a component that opens its own live query.
 
+### Arrival time on a row
+
+An entry confirmed from the review queue carries `occurredAt` (the server's `occurred_at`, an
+ISO instant: when its email or SMS arrived). It is server-set and read-only — no write wire
+sends it, and every local edit spreads the existing row, so it survives. `TxRow.time` /
+`TransferRow.time` render it on this device's clock (`formatTimeOfDay`, `lib/date.ts`) at the
+head of the meta line; manual entries (and rows cached before it existed) have none. Rows
+still sort by date then id; the day stays the user's `date`.
+
 ### How the page reads the ledger
 
 The Spending page never loads the whole `transactions` table into its views — a ledger grows

@@ -61,6 +61,7 @@ export type InboundImport = {
   sourceLabel: string | null
   subject: string | null
   occurredOn: string | null
+  receivedAt?: string | null
   amount: number | null
   currency: CurrencyCode | null
   suggestedMerchant: string | null
@@ -117,6 +118,7 @@ export type InboundImportWire = {
   source_label: string | null
   subject: string | null
   occurred_on: string | null
+  received_at?: string | null
   amount: number | null
   currency: string | null
   suggested_merchant: string | null
@@ -172,6 +174,7 @@ export type ConfirmResultWire = {
 export type ConfirmTransferWire = {
   from_wallet_id: string
   to_wallet_id: string
+  /** Received, in the to-wallet's currency; required when the two currencies differ. */
   to_amount?: number
   amount?: number
   currency?: string
@@ -197,6 +200,7 @@ export const toInboundImport = (w: InboundImportWire): InboundImport => ({
   sourceLabel: w.source_label,
   subject: w.subject,
   occurredOn: w.occurred_on,
+  receivedAt: w.received_at ?? null,
   amount: w.amount,
   currency: fromWireCurrencyOrNull(w.currency),
   suggestedMerchant: w.suggested_merchant,

@@ -60,6 +60,7 @@ const view: ActivityListView = {
           walletColor: '#1f9d6b',
           isIncome: false,
           tag: null,
+          time: null,
           amountStr: '−SAR 12',
         },
         {
@@ -73,6 +74,7 @@ const view: ActivityListView = {
           walletColor: '#1f9d6b',
           isIncome: false,
           tag: null,
+          time: null,
           amountStr: '−SAR 8',
         },
         {
@@ -84,6 +86,7 @@ const view: ActivityListView = {
           toName: 'Savings',
           toColor: '#2457b8',
           direction: 'neutral',
+          time: null,
           amountStr: 'SAR 50',
         },
       ],

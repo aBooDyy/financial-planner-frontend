@@ -1,7 +1,7 @@
 import { convertMinor, formatMoney, formatMoneyRounded } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
 import { formatShare } from '#/lib/percent'
-import { DEFAULT_DATE_FORMAT, formatDate } from '#/lib/date'
+import { DEFAULT_DATE_FORMAT, formatDate, formatTimeOfDay } from '#/lib/date'
 import type { DateFormat } from '#/lib/date'
 import type {
   LocalBalanceNode,
@@ -528,6 +528,8 @@ export type TxRow = {
   isIncome: boolean
   /** The pill before the meta: what a confirmed planned item (or a goal spend) was. */
   tag: TxTag | null
+  /** "2:32 PM" when its email or SMS said when; null for a manual entry. */
+  time: string | null
   amountStr: string
 }
 
@@ -565,6 +567,8 @@ export type TransferRow = {
   toName: string
   toColor: string
   direction: 'neutral' | 'out' | 'in'
+  /** As on a `TxRow`. */
+  time: string | null
   amountStr: string
 }
 
@@ -647,6 +651,9 @@ function walletLabelOf(
   return walletPathOf(wallet, ctx, missing).join(' · ')
 }
 
+const timeOf = (t: LocalTransaction | undefined): string | null =>
+  t?.occurredAt ? formatTimeOfDay(t.occurredAt) : null
+
 function txRowOf(t: FlowTxn, ctx: ActivityContext): TxRow {
   const cat = ctx.catalog.rootOf(t.categoryId)
   const wallet = ctx.nodeById.get(t.walletId)
@@ -662,6 +669,7 @@ function txRowOf(t: FlowTxn, ctx: ActivityContext): TxRow {
     walletColor: wallet?.color ?? NO_WALLET_COLOR,
     isIncome: isInc,
     tag: txTagOf(t),
+    time: timeOf(t),
     amountStr: `${isInc ? '+' : '−'}${formatMoney(toBase(t, ctx.data), ctx.data.base)}`,
   }
 }
@@ -724,6 +732,7 @@ function transferRowOf(
     toName: to.label,
     toColor: to.color,
     direction,
+    time: timeOf(out ?? inn),
     amountStr:
       direction === 'neutral'
         ? money

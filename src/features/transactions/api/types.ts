@@ -126,6 +126,8 @@ export type Transaction = {
   date: string // ISO YYYY-MM-DD
   note: string | null
   source: string | null
+  /** When the email or SMS it came from arrived (ISO instant); null for a manual entry. */
+  occurredAt?: string | null
   transferId: string | null
   /** The planned item this settles; null on transfer legs, adjustments and unlinked rows. */
   plannedId: string | null
@@ -169,6 +171,7 @@ export type TransactionWire = {
   date: string
   note: string | null
   source: string | null
+  occurred_at?: string | null
   transfer_id: string | null
   planned_id?: string | null
   created_at: string
@@ -367,6 +370,7 @@ export const toTransaction = (w: TransactionWire): Transaction => ({
   date: w.date,
   note: w.note,
   source: w.source,
+  occurredAt: w.occurred_at ?? null,
   transferId: w.transfer_id,
   plannedId: w.planned_id ?? null,
   createdAt: w.created_at,

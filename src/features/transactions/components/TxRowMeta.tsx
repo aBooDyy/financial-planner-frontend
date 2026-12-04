@@ -26,8 +26,8 @@ function PathItems({
 }
 
 /**
- * The tag, category path and wallet path under a row's title. Short of room it breaks
- * between category and wallet first, then within each path.
+ * The time it arrived (when its source said), the tag, category path and wallet path under a
+ * row's title. Short of room it breaks between category and wallet first, then within each path.
  */
 export function TxRowMeta({ row }: { row: TxRow }) {
   const [walletHead, ...walletTail] = row.walletPath
@@ -35,6 +35,11 @@ export function TxRowMeta({ row }: { row: TxRow }) {
     <SeparatedWrap gap={GROUP_GAP} className="text-[12px] text-fp-text-3">
       <SeparatedItem>
         <SeparatedWrap gap={PATH_GAP}>
+          {row.time ? (
+            <SeparatedItem>
+              <span className="whitespace-nowrap tabular-nums">{row.time}</span>
+            </SeparatedItem>
+          ) : null}
           {row.tag ? (
             <SeparatedItem>
               <TagPill
