@@ -12,6 +12,7 @@ import {
 import { useCategoryCatalog } from '#/features/categories/hooks/useCategoryCatalog'
 import { useCategoryEditor } from '#/features/categories/hooks/useCategoryEditor'
 import { useCategoryTree } from '#/features/categories/hooks/useCategoryTree'
+import { RedesignWithAi } from '#/features/category-plans/components/RedesignWithAi'
 import type { DeleteTarget } from '#/features/categories/hooks/useDeleteChoice'
 import { SectionHeader } from './SectionHeader'
 import { Segmented } from './Segmented'
@@ -73,15 +74,18 @@ export function CategoriesSection() {
         title="Categories"
         subtitle="The set used to tag every transaction. Add subcategories for the detail you care about."
         action={
-          <Button
-            ref={addRef}
-            type="button"
-            onClick={() => editor.openCreate(null)}
-            className="gap-1.5 rounded-[11px] bg-fp-accent px-[13px] py-[9px] text-[13px] font-bold text-white shadow-[0_4px_12px_-4px_var(--fp-accent)] hover:brightness-105"
-          >
-            <Plus size={15} strokeWidth={2.2} />
-            Add category
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <RedesignWithAi />
+            <Button
+              ref={addRef}
+              type="button"
+              onClick={() => editor.openCreate(null)}
+              className="gap-1.5 rounded-[11px] bg-fp-accent px-[13px] py-[9px] text-[13px] font-bold text-white shadow-[0_4px_12px_-4px_var(--fp-accent)] hover:brightness-105"
+            >
+              <Plus size={15} strokeWidth={2.2} />
+              Add category
+            </Button>
+          </div>
         }
       />
 

@@ -33,6 +33,7 @@ type ConfigLimitsWire = {
   set_aside_batch_max?: number
   safe_horizon_days_min?: number
   safe_horizon_days_max?: number
+  ai_prompt_max?: number
 }
 
 export type ConfigWire = {
@@ -42,6 +43,7 @@ export type ConfigWire = {
   default_base_currency: string
   limits: ConfigLimitsWire
   integrations?: { webhook_url: string | null; webhook_path: string }
+  ai?: { category_plans: boolean }
 }
 
 const toCurrency = (w: CurrencyWire): CurrencyMeta => ({
@@ -103,6 +105,7 @@ export const toAppConfig = (w: ConfigWire): AppConfig => {
       safeHorizonDaysMax:
         w.limits.safe_horizon_days_max ??
         BUNDLED_CONFIG.limits.safeHorizonDaysMax,
+      aiPromptMax: w.limits.ai_prompt_max ?? BUNDLED_CONFIG.limits.aiPromptMax,
     },
     integrations: w.integrations
       ? {
@@ -110,6 +113,11 @@ export const toAppConfig = (w: ConfigWire): AppConfig => {
           webhookPath: w.integrations.webhook_path,
         }
       : BUNDLED_CONFIG.integrations,
+    ai: w.ai
+      ? {
+          categoryPlans: w.ai.category_plans,
+        }
+      : BUNDLED_CONFIG.ai,
   }
 }
 

@@ -271,6 +271,28 @@ const MESSAGES: Record<string, string> = {
   'import.template.source_invalid':
     'That template is for a different kind of file.',
   'import.template.id_taken': 'That template already exists.',
+  'ai.unavailable': 'The AI planner isn’t available right now.',
+  'ai.failed':
+    'The AI couldn’t come up with a workable set this time. Try again, or reword your request.',
+  'ai.rate_limited':
+    'You’ve asked the AI planner a lot in the last hour. Try again later.',
+  'ai.prompt_required': 'Say what you’d like from your categories.',
+  'ai.icons_invalid': 'This version of the app can’t use the AI planner.',
+  'settings.category.plan_stale':
+    'Your categories changed since this suggestion was made. Ask again.',
+  'settings.category.plan_key_invalid':
+    'This plan has a mistake in it. Ask again or undo your edits.',
+  'settings.category.plan_source_invalid':
+    'This plan has a mistake in it. Ask again or undo your edits.',
+  'settings.category.plan_type_changed':
+    'A category can’t switch between spending and income.',
+  'settings.category.plan_unmapped':
+    'Every current category needs somewhere to go.',
+  'settings.category.plan_mapping_conflict':
+    'A category you keep can’t also be merged into another.',
+  // Minted by the category-plans slice before it asks or applies.
+  'category_plans.unsynced':
+    'Some category changes haven’t reached the server yet. Try again once they’ve synced.',
 }
 
 export const messageForCode = (

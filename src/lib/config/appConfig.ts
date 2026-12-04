@@ -55,12 +55,19 @@ export type ConfigLimits = {
   /** The bounds of a "Next N days" Safe-to-spend window. */
   safeHorizonDaysMin: number
   safeHorizonDaysMax: number
+  /** The longest request the AI category planner takes. */
+  aiPromptMax: number
 }
 
 /** Where integrations post. `webhookUrl` is set only when the deployment names its public origin. */
 export type IntegrationsConfig = {
   webhookUrl: string | null
   webhookPath: string
+}
+
+/** Which AI features this deployment can serve; off until it has a model key. */
+export type AiConfig = {
+  categoryPlans: boolean
 }
 
 export type AppConfig = {
@@ -72,6 +79,7 @@ export type AppConfig = {
   defaultBaseCurrency: string
   limits: ConfigLimits
   integrations: IntegrationsConfig
+  ai: AiConfig
 }
 
 type ConfigState = {
@@ -204,3 +212,5 @@ export const useConfigLimits = (): ConfigLimits =>
 
 export const useIntegrationsConfig = (): IntegrationsConfig =>
   useAppConfigStore((s) => s.config.integrations)
+
+export const useAiConfig = (): AiConfig => useAppConfigStore((s) => s.config.ai)

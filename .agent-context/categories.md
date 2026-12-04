@@ -343,7 +343,8 @@ Recorded as a sync pattern in
 
 - **`useCategoryTree(initialType)`** is the list's view model: the catalog filtered to one
   type, with live `txCount` / `billCount` / `incomeCount` / `plannedCount` per row, tallied by
-  `categoryId`. `txCount` comes from the stored `category` ledger totals
+  `categoryId` through `useFiledCounts()` (`hooks/useFiledCounts.ts`, also read by the AI
+  planner's review; `filedTotal` sums the four). `txCount` comes from the stored `category` ledger totals
   (`useLedgerCounts('category')`), never a scan of `transactions`; bills, income streams and
   planned rows are small tables and are tallied directly. A **parent's counts roll up its children's** — its delete takes them along, so
   that is the number a user deleting it needs to see; a child counts only rows filed under its
@@ -417,6 +418,9 @@ siblings. A still-queued create has its payload rewritten instead, as for any ed
   `data/moveTargets.ts` (pure, tested) lists the targets — same type, never the deleted row or a
   child it cascades to — and suggests one: a subcategory's parent, else the type's
   `fallbackFor`, else the first root left.
+- **_Redesign with AI_** sits beside _Add category_ in the section header; it belongs to
+  `features/category-plans/` ([category-plans.md](category-plans.md)) and renders nothing
+  when the deployment has no AI.
 - **The required roots have no delete button.** `CategoryTree` passes no `onDelete` for a root
   `isRequiredCategory` names, and `CategoryTreeRow` renders a spacer in its place.
 

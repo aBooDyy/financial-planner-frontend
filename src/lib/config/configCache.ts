@@ -18,6 +18,7 @@ export async function loadCachedConfig(): Promise<AppConfig | null> {
       ...cached,
       limits: { ...BUNDLED_CONFIG.limits, ...cached.limits },
       integrations: cached.integrations ?? BUNDLED_CONFIG.integrations,
+      ai: cached.ai ?? BUNDLED_CONFIG.ai,
     }
   } catch {
     return null

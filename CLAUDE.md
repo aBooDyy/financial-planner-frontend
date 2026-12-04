@@ -37,6 +37,7 @@ pattern changes. Index: [`.agent-context/README.md`](.agent-context/README.md).
 - [text-templates.md](.agent-context/text-templates.md) — the shared tap-to-learn kit for email rules and integration text rules.
 - [import.md](.agent-context/import.md) — Import: the on-device CSV pipeline, saved templates, batches & undo, the review grid's virtualisation contract.
 - [merchants.md](.agent-context/merchants.md) — Merchants: the shared `normalizeKey` port, the scored matcher, adopt-and-remap.
+- [category-plans.md](.agent-context/category-plans.md) — the AI category planner: ask, review and edit a proposed category set, apply it, mirror it locally.
 - [app-config.md](.agent-context/app-config.md) — `GET /config`: open ISO-4217 currencies, the bundled snapshot + cache order, live rates + auto-update opt-out, user-defined currencies, rate precedence, server limits.
 - [conventions.md](.agent-context/conventions.md) — component size, naming, structure, style.
 

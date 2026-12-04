@@ -74,6 +74,9 @@ root product [`.agent-context/`](../../.agent-context/). Keep
   commit), transfers and balance adjustments found in a file (pairing, lone sides, coupling),
   saved templates, batches and undo, the review grid's virtualisation contract, and what the
   wizard costs.
+- [category-plans.md](category-plans.md) — the AI category planner (`features/category-plans/`):
+  the online-only propose/apply calls, the pure plan edits and review view model, the dialog,
+  and how an applied plan is mirrored on this device (refile, replace, re-pull).
 - [app-config.md](app-config.md) — `GET /config`: the open ISO-4217 currency table, the
   bundled snapshot + cache order, live rates and the auto-update opt-out, the user's **own
   currencies**, rate precedence, and the server limits.

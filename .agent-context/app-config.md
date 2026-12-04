@@ -30,14 +30,16 @@ refresh can succeed ([data-layer-and-sync.md](data-layer-and-sync.md#the-offline
 `clearLocalDb()` deliberately **keeps** the `appConfig` row: it holds no user data.
 
 **A cached row is filled from the bundle on load** (`loadCachedConfig`): `limits` is merged
-key by key and a missing `integrations` block takes the bundled one. The server keeps the same
+key by key and a missing `integrations` or `ai` block takes the bundled one. The server keeps the same
 `version` when it only _adds_ fields, so a row cached before a field existed would otherwise
 hold `undefined` for it until the next version bump — and `applyConfig`'s version check would
 keep it that way. `toAppConfig` likewise falls back to the bundled `integrations` when an older
 server omits it.
 
 The server's `version` is now `<CONFIG_VERSION>+<rates revision>` — rates move without a
-deploy, so the stamp moves with them and a refresh lands whenever either half changes.
+deploy, so the stamp moves with them and a refresh lands whenever either half changes. It ends
+in `+ai` while the deployment has a model key, for the same reason: `ai.categoryPlans` flips
+with an env var, and a cached row with the old value would otherwise never be replaced.
 
 The cached row never _replaces_ a fresher one: the load is guarded so a refresh that landed
 first wins. **`GET /config` mints no error codes at all** — there is no `config.*` family in
@@ -200,6 +202,10 @@ guarantees a value — which is what lets non-React code read it. Two consumers 
   bounded by `safeHorizonDaysMin` / `safeHorizonDaysMax`. All three are optional on the wire
   and fall back to the bundled values (`configApi.test.ts` pins them to the backend's
   200 / 7 / 90).
+- **The AI category planner** ([category-plans.md](category-plans.md)): `ai.categoryPlans`
+  (`useAiConfig()`) shows or hides _Redesign with AI_; the bundle says `false`, so nothing
+  offers it until a fresh `GET /config` says the server can serve it. `aiPromptMax` caps the
+  request box.
 
 The one cap that is **not** published is the import template's 64 KiB `config` limit: it is
 hard-coded on both sides (`MAX_CONFIG_BYTES` here, `import_template_rules.py` there) and the

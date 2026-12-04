@@ -6,18 +6,16 @@ import {
   moveTargetsFor,
 } from '#/features/categories/data/moveTargets'
 import type { MoveTarget } from '#/features/categories/data/moveTargets'
+import { filedTotal } from './useFiledCounts'
+import type { FiledCounts } from './useFiledCounts'
 
-export type DeleteTarget = {
+export type DeleteTarget = FiledCounts & {
   id: string
   name: string
   type: TxType
   /** The parent of a subcategory; `null` for a category. */
   parentId: string | null
   subCount: number
-  txCount: number
-  billCount: number
-  incomeCount: number
-  plannedCount: number
 }
 
 export type DeleteChoice = {
@@ -34,8 +32,7 @@ export type DeleteChoice = {
 
 type State = { forId: string | null; moveTo: string | null }
 
-export const filedCount = (t: DeleteTarget): number =>
-  t.txCount + t.billCount + t.incomeCount + t.plannedCount
+export const filedCount = (t: DeleteTarget): number => filedTotal(t)
 
 /**
  * The delete dialog's decision: where what the category files moves to. A category in use
