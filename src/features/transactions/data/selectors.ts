@@ -41,6 +41,7 @@ import {
   sameMonth,
   startOfWeek,
 } from './planning'
+import { noteOneLine } from '#/lib/note'
 
 /** "Jun 3 – Jul 14, 2026", or with both years when the span crosses one. */
 function customLabel(win: DateWindow, dateFormat: DateFormat): string {
@@ -664,7 +665,7 @@ function txRowOf(t: FlowTxn, ctx: ActivityContext): TxRow {
     kind: 'tx',
     id: t.id,
     categoryId: t.categoryId,
-    name: t.note || ctx.catalog.get(t.categoryId).name,
+    name: noteOneLine(t.note ?? '') || ctx.catalog.get(t.categoryId).name,
     catPath: ctx.catalog.pathOf(t.categoryId),
     color: cat.color,
     walletPath: walletPathOf(wallet, ctx, ''),
@@ -686,7 +687,7 @@ function adjustmentRowOf(
   return {
     kind: 'adjustment',
     id: t.id,
-    name: t.note || ADJUSTMENT_LABEL,
+    name: noteOneLine(t.note ?? '') || ADJUSTMENT_LABEL,
     walletName: walletLabelOf(wallet, ctx, DELETED_ACCOUNT),
     walletColor: wallet?.color ?? NO_WALLET_COLOR,
     direction,
@@ -719,7 +720,7 @@ function transferRowOf(
   const direction = outIn && inIn ? 'neutral' : outIn ? 'out' : 'in'
   const shown = direction === 'in' ? inn : out
   const money = shown ? formatMoney(toBase(shown, ctx.data), ctx.data.base) : ''
-  const note = (out ?? inn)?.note
+  const note = noteOneLine((out ?? inn)?.note ?? '')
 
   return {
     kind: 'transfer',

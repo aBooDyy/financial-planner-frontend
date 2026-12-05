@@ -1,49 +1,54 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { ComponentProps, KeyboardEvent, TouchEvent } from 'react'
-import { Input } from '#/components/ui/input'
+import { AUTO_GROW } from '#/components/AutoGrowTextarea'
+import { Textarea } from '#/components/ui/textarea'
 import { FIELD_WELL } from '#/components/ui/field-well'
+import { useAutoGrow } from '#/hooks/useAutoGrow'
 import { cn } from '#/lib/utils'
 import { swipeStep } from '#/lib/swipe'
 import { useDirectionStore } from '#/stores/direction'
 
-type Props = Omit<ComponentProps<'input'>, 'value' | 'onChange'> & {
+type Props = Omit<ComponentProps<'textarea'>, 'value' | 'onChange'> & {
   value: string
   onValueChange: (value: string) => void
   /** What would finish `value`, drawn dimmed after it; null offers nothing. */
   completion: string | null
 }
 
-const caretAtEnd = (el: HTMLInputElement): boolean =>
+const caretAtEnd = (el: HTMLTextAreaElement): boolean =>
   document.activeElement === el &&
   el.selectionStart === el.value.length &&
   el.selectionEnd === el.value.length
 
 /**
- * A text field that offers one inline completion, the way mail apps do: dimmed text after the
- * caret, taken with Tab, the arrow toward the line's end, or a swipe toward it.
+ * A growing multi-line field that offers one inline completion, the way mail apps do: dimmed
+ * text after the caret, taken with Tab, the arrow toward the line's end, or a swipe toward it.
+ * Enter is left to the textarea, so it starts a new line.
  */
-export function CompletionInput({
+export function CompletionTextarea({
   value,
   onValueChange,
   completion,
   className,
   maxLength,
   onKeyDown,
+  rows = 3,
   ...props
 }: Props) {
-  const input = useRef<HTMLInputElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
   const ghost = useRef<HTMLDivElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const [atEnd, setAtEnd] = useState(false)
   const rtl = useDirectionStore((s) => s.direction === 'rtl')
   const shown = atEnd && completion ? completion : null
+  useAutoGrow(input, value)
 
   const syncCaret = () => {
     if (input.current) setAtEnd(caretAtEnd(input.current))
   }
   const syncScroll = () => {
     if (ghost.current && input.current)
-      ghost.current.scrollLeft = input.current.scrollLeft
+      ghost.current.scrollTop = input.current.scrollTop
   }
   useLayoutEffect(syncScroll)
 
@@ -53,7 +58,7 @@ export function CompletionInput({
     return true
   }
 
-  const keyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+  const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const towardEnd = rtl ? 'ArrowLeft' : 'ArrowRight'
     const takes =
       (e.key === 'Tab' && !e.shiftKey) || (e.key === towardEnd && !e.shiftKey)
@@ -77,9 +82,10 @@ export function CompletionInput({
 
   return (
     <div className="relative" onTouchStart={touchStart} onTouchEnd={touchEnd}>
-      <Input
+      <Textarea
         {...props}
         ref={input}
+        rows={rows}
         value={value}
         maxLength={maxLength}
         autoComplete="off"
@@ -89,7 +95,7 @@ export function CompletionInput({
         onBlur={() => setAtEnd(false)}
         onScroll={syncScroll}
         onKeyDown={keyDown}
-        className={className}
+        className={cn(AUTO_GROW, className)}
       />
       {shown ? (
         <div
@@ -97,8 +103,9 @@ export function CompletionInput({
           aria-hidden
           className={cn(
             FIELD_WELL,
+            AUTO_GROW,
             className,
-            'pointer-events-none absolute inset-0 overflow-hidden whitespace-pre border-transparent bg-transparent',
+            'pointer-events-none absolute inset-0 max-h-none overflow-hidden border-transparent bg-transparent whitespace-pre-wrap [overflow-wrap:break-word]',
           )}
         >
           <span className="invisible">{value}</span>

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { CompletionInput } from './CompletionInput'
+import { CompletionTextarea } from './CompletionTextarea'
 
 afterEach(cleanup)
 
@@ -15,7 +15,7 @@ function Field({
 }) {
   const [value, setValue] = useState(initial)
   return (
-    <CompletionInput
+    <CompletionTextarea
       aria-label="Note"
       value={value}
       onValueChange={setValue}
@@ -25,14 +25,14 @@ function Field({
 }
 
 const focusAtEnd = () => {
-  const input = screen.getByLabelText<HTMLInputElement>('Note')
+  const input = screen.getByLabelText<HTMLTextAreaElement>('Note')
   input.focus()
   input.setSelectionRange(input.value.length, input.value.length)
   fireEvent.select(input)
   return input
 }
 
-describe('CompletionInput', () => {
+describe('CompletionTextarea', () => {
   it('shows the completion dimmed once the caret sits at the end', () => {
     render(<Field initial="Cof" completion="fee with Sam" />)
     expect(screen.queryByText('fee with Sam')).toBeNull()
@@ -67,6 +67,22 @@ describe('CompletionInput', () => {
       changedTouches: [{ clientX: 100, clientY: 12 }],
     })
     expect(input.value).toBe('Coffee')
+  })
+
+  it('leaves Enter to start a new line', () => {
+    render(<Field initial="Cof" completion="fee" />)
+    const input = focusAtEnd()
+    const enter = fireEvent.keyDown(input, { key: 'Enter' })
+    expect(enter).toBe(true)
+    expect(input.value).toBe('Cof')
+  })
+
+  it('completes the last line of a multi-line note', () => {
+    const initial = ['Rent', 'From: AH'].join(String.fromCharCode(10))
+    render(<Field initial={initial} completion="MED ALI" />)
+    const input = focusAtEnd()
+    fireEvent.keyDown(input, { key: 'Tab' })
+    expect(input.value).toBe(initial + 'MED ALI')
   })
 
   it('offers nothing with the caret mid-text', () => {

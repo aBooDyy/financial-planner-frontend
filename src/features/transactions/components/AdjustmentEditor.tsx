@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { AmountWell } from '#/components/dialog/AmountWell'
 import { PillSwitch } from '#/components/dialog/PillSwitch'
+import { AutoGrowTextarea } from '#/components/AutoGrowTextarea'
 import { DateField } from '#/components/DateField'
 import { FieldLabel } from '#/components/FieldLabel'
 import { FieldMessage } from '#/components/FormRow'
 import { RowSyncBanner } from '#/components/sync/RowSyncBanner'
-import { Input } from '#/components/ui/input'
 import type { LocalBalanceNode } from '#/db/types'
 import { adjustmentDeleteCopy } from '#/features/transactions/data/scheduleEditor'
 import type {
@@ -14,6 +14,7 @@ import type {
 } from '#/features/transactions/hooks/useAdjustmentEditor'
 import { parseAmountToMinor } from '#/lib/currency'
 import type { DateFormat } from '#/lib/date'
+import { NOTE_MAX } from '#/lib/note'
 import { EditorDialog } from './EditorDialog'
 
 type Props = {
@@ -109,10 +110,11 @@ function AdjustmentForm({ editor, wallets, dateFormat }: Props) {
         <FieldLabel htmlFor="adjustment-note" optional>
           Note
         </FieldLabel>
-        <Input
+        <AutoGrowTextarea
           id="adjustment-note"
           value={editing.note}
           onChange={(e) => editor.setField('note', e.target.value)}
+          maxLength={NOTE_MAX}
           placeholder="e.g. Matched bank statement"
         />
       </div>

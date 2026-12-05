@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react'
+import { AutoGrowTextarea } from '#/components/AutoGrowTextarea'
 import { AmountWell } from '#/components/dialog/AmountWell'
 import { FieldLabel } from '#/components/FieldLabel'
 import { FieldMessage, FormRow } from '#/components/FormRow'
-import { Input } from '#/components/ui/input'
 import {
   overMessage,
   rateLine,
@@ -17,6 +17,7 @@ import type { TransferDialogState } from '#/features/wallets/hooks/useTransferDi
 import { TxDateChips } from '#/features/transactions/components/TxDateChips'
 import type { RatesMap } from '#/lib/config/rates'
 import type { DateFormat } from '#/lib/date'
+import { NOTE_MAX } from '#/lib/note'
 import { BodySubmit } from './BodySubmit'
 import { TransferAccountPair } from './TransferAccountPair'
 import { TransferAmountChips } from './TransferAmountChips'
@@ -104,12 +105,12 @@ export function TransferForm({
       </div>
 
       <FormRow id="transfer-note" label="Note" optional>
-        <Input
+        <AutoGrowTextarea
           id="transfer-note"
           value={t.note}
           onChange={(e) => t.setNote(e.target.value)}
           placeholder="e.g. Monthly savings"
-          maxLength={200}
+          maxLength={NOTE_MAX}
         />
       </FormRow>
 

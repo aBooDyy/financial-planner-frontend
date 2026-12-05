@@ -768,6 +768,12 @@ describe('resolving through the catalog', () => {
     expect(rows[0].name).toBe('Cafés')
   })
 
+  it('titles a row with a multi-line note on one line', () => {
+    const note = ['Rent', 'From: AHMED ALI'].join(String.fromCharCode(10))
+    const rows = txRows(list([tx({ note })]).groups[0].rows)
+    expect(rows[0].name).toBe('Rent · From: AHMED ALI')
+  })
+
   it('falls back to a generic name and icon when the category was deleted', () => {
     const rows = txRows(
       list([tx({ categoryId: 'cat-hobbies', amount: 10_000 })]).groups[0].rows,

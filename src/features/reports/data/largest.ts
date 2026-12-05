@@ -4,6 +4,7 @@ import type { IconId } from '#/lib/icons/catalog.gen'
 import { formatMoneyRounded } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
 import type { FlowRow } from './flowRows'
+import { noteOneLine } from '#/lib/note'
 
 export const LARGEST_COUNT = 6
 
@@ -37,7 +38,7 @@ export function buildLargest(
         : undefined
       return {
         id: r.id,
-        title: merchant || r.note || leaf.name,
+        title: merchant || noteOneLine(r.note ?? '') || leaf.name,
         sub: `${fmtShort(parseISO(r.date))} · ${root.name}`,
         amountStr: formatMoneyRounded(r.amount, base),
         color: root.color,

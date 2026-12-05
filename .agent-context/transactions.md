@@ -237,10 +237,17 @@ tx/budget editor state machine. Components are dumb (`components/`): page compos
   entry starts on `useEntryDefaults`: the session's wallet, else Settings' **Default account**
   (`preferences.defaultAccountId`), else the first live wallet (`data/entryDefaults.ts`; archived
   or deleted picks fall through). The desktop Quick add card files to the same wallet.
+- **Notes are multi-line.** Every ledger-note editor is a growing textarea (3 rows, grows to
+  220px then scrolls, `hooks/useAutoGrow`): the dialog's `TxNoteField`, `AdjustmentEditor`, the
+  wallets `TransferForm` / `AdjustBalanceForm` and the review card use `components/AutoGrowTextarea`
+  or `CompletionTextarea`; all cap at `NOTE_MAX` (200, `lib/note.ts`). Enter inserts a newline (no
+  note sits where Enter submits). The desktop Quick add card keeps its one-line `input` — it is a
+  compact amount · note · Add row. Compact read-only places (Activity row titles, search titles,
+  Reports' largest, the undo-import list) show `noteOneLine(note)` — lines joined with " · ".
 - **Note completion**: both dialog notes are `TxNoteField` over the shared
-  `components/CompletionInput` — one inline suggestion drawn dimmed after the caret (an
-  `aria-hidden` overlay with the input's own classes, scroll-synced), shown only while the caret
-  is at the end. Taken with Tab, the arrow toward the line end, or a swipe toward it (`swipeStep`
+  `components/CompletionTextarea` — one inline suggestion drawn dimmed after the caret (an
+  `aria-hidden` overlay with the textarea's own classes, `whitespace-pre-wrap`, scroll-synced),
+  shown only while the caret is at the very end of the text (so it completes the last line). Taken with Tab, the arrow toward the line end, or a swipe toward it (`swipeStep`
   = -1, direction-aware). Suggestions: `rankNotes` over the last `NOTE_LOOKBACK_DAYS` of the
   same kind (spend / income / transfer legs), most used then most recent, case merged;
   `noteCompletion` needs 2+ typed characters and a case-insensitive prefix.

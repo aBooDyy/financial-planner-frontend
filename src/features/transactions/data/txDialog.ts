@@ -18,7 +18,7 @@ export const TYPE_TINT: Record<EditorTxType, { ink: string; soft: string }> = {
   transfer: { ink: 'var(--fp-transfer)', soft: 'var(--fp-transfer-soft)' },
 }
 
-/** The dialog's free-text note, on the shared `Input`. */
+/** The dialog's free-text note, on the shared `Textarea`. */
 export const NOTE_INPUT =
   'rounded-[14px] border-[1.5px] border-fp-border px-[14px] py-[13px] text-[14px]'
 

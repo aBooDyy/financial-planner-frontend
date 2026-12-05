@@ -15,6 +15,7 @@ import {
 } from './items'
 import type { ItemContext, SearchItem } from './items'
 import { amountTexts, searchText } from './match'
+import { noteOneLine } from '#/lib/note'
 
 const TRANSFER_LABEL = 'Transfer'
 
@@ -39,7 +40,7 @@ function cashflowItem(t: LocalTransaction, ctx: ItemContext): SearchItem {
     row: () => ({
       key: `tx:${t.id}`,
       target: { kind: 'tx', id: t.id },
-      title: t.note || merchant || leaf.name,
+      title: noteOneLine(t.note ?? '') || merchant || leaf.name,
       sub: [leaf.name, walletName, dateLabel(t.date, ctx)].join(' · '),
       valueStr: signedMoney(t.amount, t.currency, incoming, ctx),
       positive: incoming,
@@ -70,7 +71,7 @@ function adjustmentItem(t: LocalTransaction, ctx: ItemContext): SearchItem {
     row: () => ({
       key: `adjustment:${t.id}`,
       target: { kind: 'adjustment', id: t.id },
-      title: t.note || ADJUSTMENT_LABEL,
+      title: noteOneLine(t.note ?? '') || ADJUSTMENT_LABEL,
       sub: `${walletName} · ${dateLabel(t.date, ctx)}`,
       valueStr: signedMoney(t.amount, t.currency, incoming, ctx),
       positive: incoming,
@@ -108,7 +109,7 @@ function transferItem(
     row: () => ({
       key: `transfer:${transferId}`,
       target: { kind: 'transfer', transferId },
-      title: shown.note || TRANSFER_LABEL,
+      title: noteOneLine(shown.note ?? '') || TRANSFER_LABEL,
       sub: `${from} → ${to} · ${dateLabel(shown.date, ctx)}`,
       valueStr: formatMoney(
         toBaseMinor(shown.amount, shown.currency, ctx),

@@ -8,12 +8,11 @@ import type { RatesMap } from '#/lib/config/rates'
 import { parseAmountToMinor } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
 import type { DateFormat } from '#/lib/date'
+import { NOTE_MAX } from '#/lib/note'
 import { TransferSideCard } from './TransferSideCard'
 import { TxDateChips } from './TxDateChips'
 import { TxNoteField } from './TxNoteField'
 import { TxSection } from './TxSection'
-
-const NOTE_MAX = 200
 
 type Props = {
   draft: TxEditorDraft
@@ -127,9 +126,9 @@ export function TxTransferFields({
           kind="transfer"
           maxLength={NOTE_MAX}
           placeholder="Add a note, e.g. ATM withdrawal"
-          className="pe-16"
+          className="pb-7"
         />
-        <span className="pointer-events-none absolute end-[14px] top-1/2 -translate-y-1/2 text-[11.5px] font-semibold text-fp-text-3 tabular-nums">
+        <span className="pointer-events-none absolute end-[14px] bottom-[9px] text-[11.5px] font-semibold text-fp-text-3 tabular-nums">
           {draft.note.length}/{NOTE_MAX}
         </span>
       </div>

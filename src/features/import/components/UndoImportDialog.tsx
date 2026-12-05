@@ -5,6 +5,7 @@ import { batchPlan, planPhrase } from '#/features/import/data/importCounts'
 import { formatMoney } from '#/lib/currency'
 import type { LocalTransaction } from '#/db/types'
 import type { UndoPlan } from '#/features/import/data/batches'
+import { noteOneLine } from '#/lib/note'
 
 type Props = {
   plan: UndoPlan | null
@@ -16,7 +17,7 @@ type Props = {
 const EDITED_SHOWN = 5
 
 const describe = (tx: LocalTransaction): string =>
-  `${tx.date} · ${tx.note ?? formatMoney(tx.amount, tx.currency)}`
+  `${tx.date} · ${tx.note ? noteOneLine(tx.note) : formatMoney(tx.amount, tx.currency)}`
 
 /** Undo asks once, and says exactly what it will and will not touch. */
 export function UndoImportDialog({ plan, busy, onClose, onConfirm }: Props) {

@@ -1,14 +1,15 @@
 import { TriangleAlert } from 'lucide-react'
+import { AutoGrowTextarea } from '#/components/AutoGrowTextarea'
 import { DateField } from '#/components/DateField'
 import { NoteBox } from '#/components/dialog/NoteBox'
 import { FormRow } from '#/components/FormRow'
-import { Input } from '#/components/ui/input'
 import { adjustSubmitLabel } from '#/features/wallets/data/adjustBalance'
 import type { AdjustPreview } from '#/features/wallets/data/adjustBalance'
 import { adjustWarning } from '#/features/wallets/data/setAsideMoves'
 import type { TransferWallet } from '#/features/wallets/data/transferDialog'
 import type { AdjustBalanceState } from '#/features/wallets/hooks/useAdjustBalance'
 import type { DateFormat } from '#/lib/date'
+import { NOTE_MAX } from '#/lib/note'
 import { AmountWell } from '#/components/dialog/AmountWell'
 import { AdjustDifferenceBox } from './AdjustDifferenceBox'
 import { AdjustWalletCard } from './AdjustWalletCard'
@@ -75,12 +76,12 @@ export function AdjustBalanceForm({
       </div>
 
       <FormRow id="adjust-note" label="Note" optional>
-        <Input
+        <AutoGrowTextarea
           id="adjust-note"
           value={a.note}
           onChange={(e) => a.setNote(e.target.value)}
           placeholder="e.g. Matched bank statement"
-          maxLength={200}
+          maxLength={NOTE_MAX}
         />
       </FormRow>
 
