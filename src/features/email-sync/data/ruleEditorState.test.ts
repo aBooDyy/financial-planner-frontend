@@ -529,6 +529,8 @@ describe('ruleEditorReducer — a template the AI wrote', () => {
     merchant: { pattern: 'At: (.+)' },
     date: null,
     card: { pattern: 'card (\\d{4})' },
+    counterparty: null,
+    counterpartyBank: null,
   }
   const aiResult = {
     template: PATTERNS,

@@ -97,9 +97,17 @@ the account beneath as a "Paid from / Paid into" pill (the review's own wallet `
 `TxAccountPill`'s `ACCOUNT_PILL` trigger; the modal has no scope sections to feed `TxAccountPill`
 itself), **category full-width (the shared `CategoryPicker`) with the merchant hint under it**
 (`MerchantHint`: "✦ Careem — you filed it under" + one `Chip` per category, the selected one
-active; tapping one picks it, switching Spend/Income with it), and the note — **empty by
-default**: an email's subject is never the note (the backend no longer falls back to it either);
-a webhook row's `subject` is the note its rule read, so it prefills. Under them, when the entry
+active; tapping one picks it, switching Spend/Income with it), and the note — an
+`AutoGrowTextarea` (3 rows, grows, capped at `NOTE_MAX` = 200) — **empty by default**: an
+email's subject is never the note (the backend no longer falls back to it either); a webhook
+row's `subject` is the note its rule read, so it prefills. **The other party of a transfer**
+(read-only `counterparty` / `counterpartyBank` on the row, as the alert names them) is not a
+transaction field: `initialNote` (`data/reviewDraft.ts`) appends it to the note as lines via
+`composeNote` (`data/counterpartyNote.ts`) — webhook subject first, then `From: AHMED ALI` on
+income or `To: …` on a spend (a transfer keeps its `draft.type`'s direction), then
+`Bank: Al Rajhi Bank`, cut to 200. Flipping the type (`setType`, a suggested category's type)
+goes through `withRetypedNote`, which re-words the note only while it is still exactly the
+composed text for the old type. Under them, when the entry
 settles a planned item, the dialog's `PlannedLinkBanner` ("Matches upcoming Rent (Oct 1)" with
 its Link switch). Then **More details** (`ReviewMoreDetails`, a `Collapsible` whose folded row
 summarises "Spend · Careem · Oct 21"; it starts open only when the card `needsDetails`):
@@ -242,7 +250,7 @@ counterpart:
 `data/pickValues.test.ts` (reading a tapped value per field), `data/bodyReads.test.ts`
 (locating what was read, line segments, name runs, which field a tap fills, `displayName`,
 pretty-printed payloads), `data/reviewDraft.test.ts` (readiness, the confirm input, the
-merchant only when edited, a transfer's sides and received amount), `data/sources.test.ts` (`ledgerSourceOf`), `data/sync.test.ts`
+merchant only when edited, a transfer's sides and received amount, the counterparty note and `withRetypedNote`), `data/counterpartyNote.test.ts` (From/To/Bank lines, the 200 cap), `data/sources.test.ts` (`ledgerSourceOf`), `data/sync.test.ts`
 (delta, eviction, single flight, a pull overtaken by sign-out), `api/inboundImportsApi.test.ts`
 (ids encoded into paths), `components/BodyPreview.test.tsx` (read-only text lines, the tree via
 the slot, truncated fallback), `components/PendingReviewModal.test.tsx` (one card at a time and
@@ -250,5 +258,5 @@ the queue's counts, the short card with the rest under More details, the read va
 the email with Fix the rule, a tapped number and a tapped name, Ignore held for Undo and sent
 after the wait, held batches sent on close, a bill matched by amount and date linked on
 confirm — or not once switched off — and one picked under Counts toward, Confirm all posting
-only the ready ones, a card confirmed as a transfer), `data/mutations.test.ts` also `linkConfirmed`,
+only the ready ones, a card confirmed as a transfer, the counterparty note re-worded on a type flip), `data/mutations.test.ts` also `linkConfirmed`,
 `components/SourceSection.test.tsx` (email, webhook, deleted key).

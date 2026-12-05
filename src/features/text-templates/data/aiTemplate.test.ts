@@ -71,4 +71,18 @@ describe('AI template helpers', () => {
     expect(extractionLine(full)).toContain('2026')
     expect(extraDetails(extraction())).toEqual([])
   })
+
+  it('lists the other party and their bank after the card', () => {
+    const named = extraction({
+      cardLastDigits: '4471',
+      counterparty: 'AHMED ALI',
+      counterpartyBank: 'Al Rajhi Bank',
+    })
+    expect(extraDetails(named)).toEqual([
+      { key: 'card', label: 'Card', text: '••4471' },
+      { key: 'counterparty', label: 'From / to', text: 'AHMED ALI' },
+      { key: 'counterpartyBank', label: 'Their bank', text: 'Al Rajhi Bank' },
+    ])
+    expect(extractionLine(named)).toContain('AHMED ALI · Al Rajhi Bank')
+  })
 })

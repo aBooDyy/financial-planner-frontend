@@ -20,6 +20,8 @@ const PATTERNS_WIRE: PatternsTemplateWire = {
   merchant: { pattern: 'At: (.+)' },
   date: { pattern: 'On (\\S+)', order: 'DMY' },
   card: { pattern: 'card \\*+(\\d{4})' },
+  counterparty: { pattern: 'From: (.+)' },
+  counterparty_bank: { pattern: 'Bank: (.+)' },
 }
 
 const reading = (status: 'OK' | 'NOT_SET', raw: string | null = null) => ({
@@ -34,6 +36,8 @@ const EXTRACTION_WIRE: ExtractionWire = {
   merchant: 'Jarir',
   occurred_on: '2026-12-04',
   card_last_digits: '4471',
+  counterparty: 'AHMED ALI',
+  counterparty_bank: 'Al Rajhi Bank',
   complete: true,
   fields: {
     amount: reading('OK', '38.50'),
@@ -41,6 +45,8 @@ const EXTRACTION_WIRE: ExtractionWire = {
     merchant: reading('OK', 'Jarir'),
     date: reading('OK', '04/12/2026'),
     card: reading('OK', '4471'),
+    counterparty: reading('OK', 'AHMED ALI'),
+    counterparty_bank: reading('OK', 'Al Rajhi Bank'),
   },
 }
 
@@ -59,6 +65,8 @@ describe('a patterns template on the wire', () => {
       merchant: { pattern: 'At: (.+)' },
       date: { pattern: 'On (\\S+)', order: 'dmy' },
       card: { pattern: 'card \\*+(\\d{4})' },
+      counterparty: { pattern: 'From: (.+)' },
+      counterpartyBank: { pattern: 'Bank: (.+)' },
     })
     expect(toTemplateWire(template)).toEqual(PATTERNS_WIRE)
   })
@@ -76,10 +84,14 @@ describe('a patterns template on the wire', () => {
       merchant: null,
       date: null,
       card: null,
+      counterparty: null,
+      counterpartyBank: null,
     })
     expect(toTemplateWire(template)).toMatchObject({
       currency: { mode: 'FIXED', code: 'KWD' },
       card: null,
+      counterparty: null,
+      counterparty_bank: null,
     })
   })
 
@@ -107,8 +119,22 @@ describe('a reading on the wire', () => {
     expect(extraction.cardReading?.raw).toBe('4471')
   })
 
+  it('carries the other party of a transfer and their bank', () => {
+    const extraction = toExtraction(EXTRACTION_WIRE)
+    expect(extraction.counterparty).toBe('AHMED ALI')
+    expect(extraction.counterpartyBank).toBe('Al Rajhi Bank')
+    expect(extraction.counterpartyReading?.raw).toBe('AHMED ALI')
+    expect(extraction.counterpartyBankReading?.raw).toBe('Al Rajhi Bank')
+  })
+
   it('leaves them empty for a server that does not send them', () => {
-    const { occurred_on: _d, card_last_digits: _c, ...rest } = EXTRACTION_WIRE
+    const {
+      occurred_on: _d,
+      card_last_digits: _c,
+      counterparty: _p,
+      counterparty_bank: _b,
+      ...rest
+    } = EXTRACTION_WIRE
     const extraction = toExtraction({
       ...rest,
       fields: {
@@ -121,6 +147,10 @@ describe('a reading on the wire', () => {
     expect(extraction.cardLastDigits).toBeNull()
     expect(extraction.dateReading).toBeNull()
     expect(extraction.cardReading).toBeNull()
+    expect(extraction.counterparty).toBeNull()
+    expect(extraction.counterpartyBank).toBeNull()
+    expect(extraction.counterpartyReading).toBeNull()
+    expect(extraction.counterpartyBankReading).toBeNull()
   })
 })
 

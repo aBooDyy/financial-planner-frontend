@@ -64,6 +64,9 @@ export type InboundImport = {
   receivedAt?: string | null
   /** The last digits of the card or account the message names, when its rule reads them. */
   cardLastDigits?: string | null
+  /** The other party of a transfer and their bank, as the alert names them. */
+  counterparty?: string | null
+  counterpartyBank?: string | null
   amount: number | null
   currency: CurrencyCode | null
   suggestedMerchant: string | null
@@ -122,6 +125,8 @@ export type InboundImportWire = {
   occurred_on: string | null
   received_at?: string | null
   card_last_digits?: string | null
+  counterparty?: string | null
+  counterparty_bank?: string | null
   amount: number | null
   currency: string | null
   suggested_merchant: string | null
@@ -205,6 +210,8 @@ export const toInboundImport = (w: InboundImportWire): InboundImport => ({
   occurredOn: w.occurred_on,
   receivedAt: w.received_at ?? null,
   cardLastDigits: w.card_last_digits ?? null,
+  counterparty: w.counterparty ?? null,
+  counterpartyBank: w.counterparty_bank ?? null,
   amount: w.amount,
   currency: fromWireCurrencyOrNull(w.currency),
   suggestedMerchant: w.suggested_merchant,

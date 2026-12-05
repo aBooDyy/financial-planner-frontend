@@ -1,7 +1,7 @@
 import { AmountWell } from '#/components/dialog/AmountWell'
 import type { AmountTone } from '#/components/dialog/AmountWell'
+import { AutoGrowTextarea } from '#/components/AutoGrowTextarea'
 import { FieldLabel } from '#/components/FieldLabel'
-import { Input } from '#/components/ui/input'
 import type { LocalBalanceNode } from '#/db/types'
 import { CategoryPicker } from '#/features/categories/components/CategoryPicker'
 import type { CategoryCatalog } from '#/features/categories/data/catalog'
@@ -12,6 +12,7 @@ import { AMOUNT_QUESTION } from '#/features/transactions/data/txDialog'
 import { useAccountSections } from '#/features/transactions/hooks/useAccountSections'
 import type { EditorTxType } from '#/features/transactions/hooks/useTxEditor'
 import { WALLET_ICON, iconIdOr } from '#/lib/icons/fallbacks'
+import { NOTE_MAX } from '#/lib/note'
 import { MerchantHint } from './MerchantHint'
 import { ReviewTransferSides } from './ReviewTransferSides'
 
@@ -106,10 +107,11 @@ export function ReviewFields({ card, wallets, catalog }: Props) {
         <FieldLabel htmlFor={`${id}-note`} optional>
           Note
         </FieldLabel>
-        <Input
+        <AutoGrowTextarea
           id={`${id}-note`}
           value={draft.note}
           onChange={(e) => setField('note', e.target.value)}
+          maxLength={NOTE_MAX}
           placeholder="Add a note"
         />
       </div>

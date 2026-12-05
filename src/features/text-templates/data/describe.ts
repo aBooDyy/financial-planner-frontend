@@ -32,6 +32,8 @@ function describePatterns(template: PatternsTemplate): string {
   if (template.merchant) parts.push('merchant')
   if (template.date) parts.push('date')
   if (template.card) parts.push('card')
+  if (template.counterparty) parts.push('other party')
+  if (template.counterpartyBank) parts.push('their bank')
   return `AI pattern reads ${parts.join(', ')}`
 }
 

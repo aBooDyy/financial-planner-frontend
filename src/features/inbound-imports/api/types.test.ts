@@ -37,6 +37,19 @@ describe('inbound-import wire mappers', () => {
     expect(toInboundImport(importWire()).cardLastDigits).toBeNull()
   })
 
+  it('maps the other party and their bank, and none when absent', () => {
+    const named = toInboundImport({
+      ...importWire(),
+      counterparty: 'AHMED ALI',
+      counterparty_bank: 'Al Rajhi Bank',
+    })
+    expect(named.counterparty).toBe('AHMED ALI')
+    expect(named.counterpartyBank).toBe('Al Rajhi Bank')
+    const plain = toInboundImport(importWire())
+    expect(plain.counterparty).toBeNull()
+    expect(plain.counterpartyBank).toBeNull()
+  })
+
   it('maps an inbox import (minor-unit amount, lowercase enums) to the domain shape', () => {
     const i = toInboundImport(importWire())
     expect(i.source).toBe('inbox')

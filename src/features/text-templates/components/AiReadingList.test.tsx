@@ -28,7 +28,7 @@ describe('AiReadingList', () => {
         learned={{
           template: null as never,
           readings: [
-            read({ cardLastDigits: '4471' }),
+            read({ cardLastDigits: '4471', counterparty: 'AHMED ALI' }),
             read({
               complete: false,
               amount: null,
@@ -45,7 +45,7 @@ describe('AiReadingList', () => {
       />,
     )
     expect(screen.getByText('Read 1 of 2 emails')).toBeTruthy()
-    expect(screen.getByText(/Card ••4471/)).toBeTruthy()
+    expect(screen.getByText(/Card ••4471 · AHMED ALI/)).toBeTruthy()
     expect(screen.getAllByText('shown to AI')).toHaveLength(1)
     expect(screen.getByText(/Couldn’t find the amount’s line/)).toBeTruthy()
     expect(screen.getByText('Refunds are written differently.')).toBeTruthy()

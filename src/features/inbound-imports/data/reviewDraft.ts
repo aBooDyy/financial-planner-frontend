@@ -5,6 +5,7 @@ import { UNTOUCHED } from '#/features/transactions/data/countsLink'
 import type { CountsChoice } from '#/features/transactions/data/countsLink'
 import type { TxType } from '#/features/transactions/api/types'
 import { startOfToday, ymd } from '#/features/transactions/data/planning'
+import { composeNote } from './counterpartyNote'
 import type { CurrencyCode } from '#/lib/currency'
 import { minorToInputValue, parseAmountToMinor } from '#/lib/currency'
 
@@ -86,9 +87,26 @@ const initialType = (
   return known ? catalog.get(known).type : 'spend'
 }
 
-/** A webhook's note is one its rule read off the payload; an email's subject is no note. */
-const initialNote = (item: LocalInboundImport): string =>
-  item.source === 'webhook' ? (item.subject ?? '') : ''
+/**
+ * A webhook's subject is a note its rule read off the payload; an email's subject is no note.
+ * The other party the alert named follows, worded for the entry's direction.
+ */
+export const initialNote = (item: LocalInboundImport, type: TxType): string =>
+  composeNote(item.source === 'webhook' ? item.subject : null, item, type)
+
+/**
+ * `patch`, plus the note re-worded for a new type while the note is still the one composed
+ * for the old type, so "From:" turns to "To:" without overwriting what the user wrote.
+ */
+export function withRetypedNote(
+  item: LocalInboundImport,
+  draft: ReviewDraft,
+  patch: Partial<ReviewDraft>,
+): Partial<ReviewDraft> {
+  if (!patch.type || patch.type === draft.type) return patch
+  if (draft.note !== initialNote(item, draft.type)) return patch
+  return { ...patch, note: initialNote(item, patch.type) }
+}
 
 /** The draft before any edit. Its category is left unchosen for `resolveDraft` to fill. */
 export function initialDraft(
@@ -99,8 +117,9 @@ export function initialDraft(
 ): ReviewDraft {
   const wallet = pickWallet(wallets, item.suggestedWalletId)
   const currency = item.currency ?? wallet?.currency ?? 'SAR'
+  const type = initialType(item, candidates, catalog)
   return {
-    type: initialType(item, candidates, catalog),
+    type,
     amount: item.amount != null ? minorToInputValue(item.amount, currency) : '',
     currency,
     date: item.occurredOn ?? ymd(startOfToday()),
@@ -110,7 +129,7 @@ export function initialDraft(
     toWalletId: '',
     toAmount: '',
     merchant: item.suggestedMerchant ?? '',
-    note: initialNote(item),
+    note: initialNote(item, type),
     goalId: null,
     billId: null,
     counts: UNTOUCHED,

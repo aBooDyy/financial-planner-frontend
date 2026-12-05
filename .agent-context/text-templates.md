@@ -32,12 +32,15 @@ indices only mean the same line on both sides because of it.
 `ExtractionTemplate` is a union by `kind`: `AnchoredTemplate` (`anchored_lines`, learned from
 taps) and `PatternsTemplate` (`patterns`: one regex per field, first group = value — amount +
 decimal, currency pattern + `aliases` word → code + fallback `code` (or fixed), optional
-merchant, date (`order` dmy/mdy/ymd) and card). The client never builds or edits one; it maps it
-(`toTemplate` / `toTemplateWire`), sends it back on save and describes it ("AI pattern reads
-amount, currency, merchant, date, card"). `optionsFrom` reads decimal/fixed currency from either
-kind, so opening a patterns rule starts the tap UI blank. A reading also carries `occurredOn`,
-`cardLastDigits` and their `dateReading` / `cardReading` (optional; `extraDetails` and
-`extractionLine` show them).
+merchant, date (`order` dmy/mdy/ymd), card, and the other party of a transfer + their bank
+(`counterparty` / `counterpartyBank`, wire `counterparty_bank`)). The client never builds or edits
+one; it maps it (`toTemplate` / `toTemplateWire`), sends it back on save and describes it ("AI
+pattern reads amount, currency, merchant, date, card, other party, their bank"). `optionsFrom`
+reads decimal/fixed currency from either kind, so opening a patterns rule starts the tap UI blank.
+A reading also carries `occurredOn`, `cardLastDigits`, `counterparty`, `counterpartyBank` and their
+`dateReading` / `cardReading` / `counterpartyReading` / `counterpartyBankReading` (optional;
+`extraDetails` lists them as Date / Card / "From / to" / "Their bank", `extractionLine` appends
+them).
 
 The request is explicit (a button), not debounced: `useAiTemplate(call, onLearned)` runs one at a
 time, drops answers made stale by a newer run or `reset`, and maps failures through
@@ -52,7 +55,7 @@ step 1 hides the tap chips and taps do nothing. An AI answer drops the taps
 (`picks` → `NO_PICKS`), so the template counts as current until something is tapped again; a
 tap-learned answer replaces it.
 
-Tests: `api/types.test.ts` (both kinds, date/card readings, AI answer), `data/aiTemplate.test.ts`,
+Tests: `api/types.test.ts` (both kinds, date/card/counterparty readings, AI answer), `data/aiTemplate.test.ts`,
 `hooks/useAiTemplate.test.ts`, `components/AiReadingList.test.tsx`, `data/labels.test.ts`, `data/textLines.test.ts`, `components/LabelChip.test.tsx`,
 `components/RuleMapping.test.tsx` (`SampleLines` marks and taps, `NumberChoice`); the reducer is
 exercised through email-sync's `ruleEditorState.test.ts` and integrations' `textRules.test.ts`.

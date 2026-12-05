@@ -62,11 +62,17 @@ export function readDateText(iso: string): string {
     : iso
 }
 
-/** What a reading found beyond the money and merchant: the date and the card, when read. */
+export type ExtraDetailKey =
+  | 'date'
+  | 'card'
+  | 'counterparty'
+  | 'counterpartyBank'
+
+/** What a reading found beyond the money and merchant: date, card, other party and bank. */
 export function extraDetails(
   extraction: Extraction,
-): { key: 'date' | 'card'; label: string; text: string }[] {
-  const details: { key: 'date' | 'card'; label: string; text: string }[] = []
+): { key: ExtraDetailKey; label: string; text: string }[] {
+  const details: { key: ExtraDetailKey; label: string; text: string }[] = []
   if (extraction.occurredOn)
     details.push({
       key: 'date',
@@ -79,12 +85,24 @@ export function extraDetails(
       label: 'Card',
       text: `••${extraction.cardLastDigits}`,
     })
+  if (extraction.counterparty)
+    details.push({
+      key: 'counterparty',
+      label: 'From / to',
+      text: extraction.counterparty,
+    })
+  if (extraction.counterpartyBank)
+    details.push({
+      key: 'counterpartyBank',
+      label: 'Their bank',
+      text: extraction.counterpartyBank,
+    })
   return details
 }
 
 /**
- * A one-line summary for a list of samples: "SAR 38.50 · Jarir · Dec 4, 2026 · Card ••1234",
- * or the first problem.
+ * A one-line summary for a list of samples: "SAR 38.50 · Jarir · Dec 4, 2026 · Card ••1234 ·
+ * AHMED ALI · Al Rajhi Bank", or the first problem.
  */
 export function extractionLine(extraction: Extraction): string {
   const money = moneyText(extraction)
@@ -99,6 +117,8 @@ export function extractionLine(extraction: Extraction): string {
   if (extraction.occurredOn) parts.push(readDateText(extraction.occurredOn))
   if (extraction.cardLastDigits)
     parts.push(cardLabel(extraction.cardLastDigits))
+  if (extraction.counterparty) parts.push(extraction.counterparty)
+  if (extraction.counterpartyBank) parts.push(extraction.counterpartyBank)
   return parts.join(' · ')
 }
 

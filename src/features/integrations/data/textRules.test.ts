@@ -445,6 +445,8 @@ describe('a text rule the AI reads', () => {
     merchant: { pattern: 'at (.+)' },
     date: null,
     card: null,
+    counterparty: null,
+    counterpartyBank: null,
   }
 
   it('takes the AI template in place of the taps, and counts it as learned', () => {

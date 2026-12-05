@@ -23,6 +23,7 @@ import {
   initialDraft,
   resolveDraft,
   transferInput,
+  withRetypedNote,
 } from '#/features/inbound-imports/data/reviewDraft'
 import type {
   DraftState,
@@ -247,7 +248,8 @@ export function useReviewQueue(
         key: TKey,
         value: ReviewDraft[TKey],
       ) => edit(item.id, { [key]: value }),
-      setType: (type: TxType) => edit(item.id, { type, transfer: false }),
+      setType: (type: TxType) =>
+        edit(item.id, withRetypedNote(item, draft, { type, transfer: false })),
       /** The import's wallet is the side the money left, or for income the side it reached. */
       setTransfer: () =>
         edit(
@@ -270,7 +272,13 @@ export function useReviewQueue(
         }),
       /** A suggested category brings its own type with it. */
       pickCategory: (categoryId: string) =>
-        edit(item.id, { categoryId, type: catalog.get(categoryId).type }),
+        edit(
+          item.id,
+          withRetypedNote(item, draft, {
+            categoryId,
+            type: catalog.get(categoryId).type,
+          }),
+        ),
       /** Fill `field` from text tapped in the body, then move on to what is still empty. */
       use: (field: ReadField, text: string) => {
         const read = readPick(field, { value: text, text }, draft.currency)

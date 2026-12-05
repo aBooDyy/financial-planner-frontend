@@ -282,7 +282,7 @@ describe('PendingReviewModal', () => {
     renderQueue([READY])
 
     expect(screen.getByLabelText('How much did you spend?')).toBeTruthy()
-    expect(screen.getByLabelText(/Note/, { selector: 'input' })).toBeTruthy()
+    expect(screen.getByLabelText(/Note/, { selector: 'textarea' })).toBeTruthy()
     expect(
       screen.queryByLabelText(/Merchant/, { selector: 'input' }),
     ).toBeNull()
@@ -294,6 +294,22 @@ describe('PendingReviewModal', () => {
     expect(
       screen.getByLabelText(/Merchant/, { selector: 'input' }),
     ).toBeTruthy()
+  })
+
+  it('notes who the money went to, re-worded when the type flips', () => {
+    renderQueue([
+      row({ counterparty: 'AHMED ALI', counterpartyBank: 'Al Rajhi Bank' }),
+    ])
+    const note = () =>
+      screen.getByLabelText<HTMLTextAreaElement>(/Note/, {
+        selector: 'textarea',
+      }).value
+    const lines = (...l: string[]) => l.join(String.fromCharCode(10))
+    expect(note()).toBe(lines('To: AHMED ALI', 'Bank: Al Rajhi Bank'))
+
+    fireEvent.click(screen.getByRole('button', { name: /More details/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Income' }))
+    expect(note()).toBe(lines('From: AHMED ALI', 'Bank: Al Rajhi Bank'))
   })
 
   it('links an import to the bill its amount and date match', async () => {
@@ -382,19 +398,16 @@ describe('PendingReviewModal', () => {
 
   it('confirms an import as a transfer between two wallets', async () => {
     await db.balanceNodes.bulkPut(
-      WALLETS.map(
-        (w, position) =>
-          ({
-            ...w,
-            kind: 'wallet',
-            parentId: null,
-            icon: null,
-            amount: 0,
-            position,
-            archivedAt: null,
-            deleted: 0,
-          }),
-      ),
+      WALLETS.map((w, position) => ({
+        ...w,
+        kind: 'wallet',
+        parentId: null,
+        icon: null,
+        amount: 0,
+        position,
+        archivedAt: null,
+        deleted: 0,
+      })),
     )
     renderQueue([READY])
 

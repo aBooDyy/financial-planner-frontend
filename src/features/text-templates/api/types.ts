@@ -79,6 +79,9 @@ export type PatternsTemplate = {
   date: { pattern: string; order: DateOrder } | null
   /** The last digits of the card or account the message names. */
   card: { pattern: string } | null
+  /** The other party of a transfer, and their bank. */
+  counterparty: { pattern: string } | null
+  counterpartyBank: { pattern: string } | null
 }
 
 export type ExtractionTemplate = AnchoredTemplate | PatternsTemplate
@@ -108,6 +111,11 @@ export type Extraction = {
   /** The last digits of the card or account the message names, when the template reads them. */
   cardLastDigits?: string | null
   cardReading?: FieldReading | null
+  /** The other party of a transfer and their bank, when the template reads them. */
+  counterparty?: string | null
+  counterpartyReading?: FieldReading | null
+  counterpartyBank?: string | null
+  counterpartyBankReading?: FieldReading | null
 }
 
 /**
@@ -199,6 +207,8 @@ export type PatternsTemplateWire = {
   merchant: { pattern: string } | null
   date: { pattern: string; order: 'DMY' | 'MDY' | 'YMD' } | null
   card?: { pattern: string } | null
+  counterparty?: { pattern: string } | null
+  counterparty_bank?: { pattern: string } | null
 }
 
 export type TemplateWire = AnchoredTemplateWire | PatternsTemplateWire
@@ -215,10 +225,14 @@ export type ExtractionWire = {
   merchant: string | null
   occurred_on?: string | null
   card_last_digits?: string | null
+  counterparty?: string | null
+  counterparty_bank?: string | null
   complete: boolean
   fields: Record<ExtractField, FieldReadingWire> & {
     date?: FieldReadingWire
     card?: FieldReadingWire
+    counterparty?: FieldReadingWire
+    counterparty_bank?: FieldReadingWire
   }
 }
 
@@ -340,6 +354,10 @@ const toPatterns = (w: PatternsTemplateWire): PatternsTemplate => ({
     ? { pattern: w.date.pattern, order: lower<DateOrder>(w.date.order) }
     : null,
   card: w.card ? { pattern: w.card.pattern } : null,
+  counterparty: w.counterparty ? { pattern: w.counterparty.pattern } : null,
+  counterpartyBank: w.counterparty_bank
+    ? { pattern: w.counterparty_bank.pattern }
+    : null,
 })
 
 const toPatternsWire = (t: PatternsTemplate): PatternsTemplateWire => ({
@@ -365,6 +383,10 @@ const toPatternsWire = (t: PatternsTemplate): PatternsTemplateWire => ({
       }
     : null,
   card: t.card ? { pattern: t.card.pattern } : null,
+  counterparty: t.counterparty ? { pattern: t.counterparty.pattern } : null,
+  counterparty_bank: t.counterpartyBank
+    ? { pattern: t.counterpartyBank.pattern }
+    : null,
 })
 
 export const toTemplate = (w: TemplateWire): ExtractionTemplate =>
@@ -393,6 +415,14 @@ export const toExtraction = (w: ExtractionWire): Extraction => ({
   dateReading: w.fields.date ? toReading(w.fields.date) : null,
   cardLastDigits: w.card_last_digits ?? null,
   cardReading: w.fields.card ? toReading(w.fields.card) : null,
+  counterparty: w.counterparty ?? null,
+  counterpartyReading: w.fields.counterparty
+    ? toReading(w.fields.counterparty)
+    : null,
+  counterpartyBank: w.counterparty_bank ?? null,
+  counterpartyBankReading: w.fields.counterparty_bank
+    ? toReading(w.fields.counterparty_bank)
+    : null,
 })
 
 export const toPickWire = (p: FieldPick): FieldPickWire => ({

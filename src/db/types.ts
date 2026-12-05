@@ -539,6 +539,9 @@ export type LocalInboundImport = {
   receivedAt?: string | null
   /** The last digits of the card or account the message names, when its rule reads them. */
   cardLastDigits?: string | null
+  /** The other party of a transfer and their bank, as the alert names them. */
+  counterparty?: string | null
+  counterpartyBank?: string | null
   amount: number | null
   currency: CurrencyCode | null
   suggestedMerchant: string | null

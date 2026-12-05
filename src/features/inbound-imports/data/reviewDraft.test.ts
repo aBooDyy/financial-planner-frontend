@@ -11,6 +11,7 @@ import {
   initialDraft,
   resolveDraft,
   transferInput,
+  withRetypedNote,
 } from './reviewDraft'
 import type { ReviewDraft } from './reviewDraft'
 
@@ -198,5 +199,55 @@ describe('initialDraft + resolveDraft', () => {
     expect(draftFor([]).note).toBe('')
     const webhook = { ...item, source: 'webhook', subject: 'Lunch' } as const
     expect(initialDraft(webhook, wallets, catalog, []).note).toBe('Lunch')
+  })
+
+  it('adds the other party the alert named, after a webhook subject', () => {
+    const named = {
+      ...item,
+      counterparty: 'AHMED ALI',
+      counterpartyBank: 'Al Rajhi Bank',
+    }
+    expect(draftFor([]).note).toBe('')
+    expect(initialDraft(named, wallets, catalog, []).note).toBe(
+      'To: AHMED ALI\nBank: Al Rajhi Bank',
+    )
+    const incoming = {
+      ...named,
+      source: 'webhook',
+      subject: 'Transfer',
+      suggestedType: 'income',
+    } as const
+    expect(initialDraft(incoming, wallets, catalog, []).note).toBe(
+      'Transfer\nFrom: AHMED ALI\nBank: Al Rajhi Bank',
+    )
+  })
+})
+
+describe('withRetypedNote', () => {
+  const item = {
+    source: 'inbox',
+    counterparty: 'AHMED ALI',
+    counterpartyBank: null,
+  } as LocalInboundImport
+  const auto = { ...DRAFT, type: 'income', note: 'From: AHMED ALI' } as const
+
+  it('re-words a note still as composed for the new direction', () => {
+    expect(withRetypedNote(item, auto, { type: 'spend' })).toEqual({
+      type: 'spend',
+      note: 'To: AHMED ALI',
+    })
+  })
+
+  it('leaves a note the user changed, and a patch that keeps the type', () => {
+    const edited = { ...auto, note: 'From: AHMED ALI, rent' }
+    expect(withRetypedNote(item, edited, { type: 'spend' })).toEqual({
+      type: 'spend',
+    })
+    expect(withRetypedNote(item, auto, { type: 'income' })).toEqual({
+      type: 'income',
+    })
+    expect(withRetypedNote(item, auto, { amount: '1' })).toEqual({
+      amount: '1',
+    })
   })
 })
