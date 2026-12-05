@@ -43,29 +43,32 @@ export function CategoryTreeRow({
       <div style={{ marginInlineStart: indent }} className="shrink-0" />
       {disclosure ?? <div className="w-[22px] shrink-0" />}
       <IconChip id={icon} color={color} size={34} />
-      <button
-        type="button"
-        onClick={onEdit}
-        className="flex min-w-0 flex-1 items-center gap-[9px] text-start"
-      >
-        <span className="truncate text-[14.5px] font-semibold">{name}</span>
-        <span className="shrink-0 rounded-full border border-fp-border bg-fp-surface-2 px-[9px] py-0.5 text-[12px] text-fp-text-3">
-          {txCount} tx
-        </span>
-        {meta ? (
-          <span className="hidden truncate text-[12px] text-fp-text-3 sm:inline">
-            {meta}
+      {/* Phones stack the tag under the name so the name keeps the row's width. */}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-[10px]">
+        <button
+          type="button"
+          onClick={onEdit}
+          className="flex w-full min-w-0 items-center gap-[9px] text-start sm:flex-1"
+        >
+          <span className="truncate text-[14.5px] font-semibold">{name}</span>
+          <span className="shrink-0 rounded-full border border-fp-border bg-fp-surface-2 px-[9px] py-0.5 text-[12px] text-fp-text-3">
+            {txCount} tx
           </span>
-        ) : null}
-      </button>
-      {tag}
+          {meta ? (
+            <span className="hidden truncate text-[12px] text-fp-text-3 sm:inline">
+              {meta}
+            </span>
+          ) : null}
+        </button>
+        {tag}
+      </div>
       <Button
         type="button"
         variant="ghost"
         size="icon"
         onClick={onEdit}
         title="Edit"
-        className={`${ICON_BTN} hover:text-fp-text`}
+        className={`${ICON_BTN} hidden hover:text-fp-text sm:inline-flex`}
       >
         <Pencil size={15} strokeWidth={1.8} />
       </Button>
