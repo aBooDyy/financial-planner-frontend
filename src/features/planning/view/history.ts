@@ -76,6 +76,19 @@ export function historyOf(args: {
         target: { kind: 'setAside', id: a.id },
       })
     if (!a.releasedAt || a.releasedById) continue
+    if (a.spentOutside) {
+      lines.push({
+        key: `s:${a.id}`,
+        date: a.releasedAt.slice(0, 10),
+        label: kind === 'goal' ? 'Used' : 'Paid',
+        sub: where,
+        amount: `−${amount}`,
+        tone: 'out',
+        occurrence: a.occurrence,
+        target: { kind: 'setAside', id: a.id },
+      })
+      continue
+    }
     lines.push({
       key: `${movedTo === undefined ? 'f' : 'm'}:${a.id}`,
       date: a.releasedAt.slice(0, 10),

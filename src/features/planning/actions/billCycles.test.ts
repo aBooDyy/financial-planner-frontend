@@ -46,7 +46,7 @@ describe('paying an old cycle', () => {
     })
     expect(result.status).toBe('done')
     expect((await paymentRow('2026-07-15'))?.status).toBe('done')
-    expect((await db.transactions.get(result.transactionId))?.date).toBe(
+    expect((await db.transactions.get(result.transactionId ?? ''))?.date).toBe(
       '2026-07-20',
     )
     expect((await db.bills.get('b'))?.nextDue).toBe('2026-10-15')
@@ -111,7 +111,7 @@ describe('a bill whose amount varies', () => {
       amount: m(350),
       walletId: 'main',
     })
-    await removeTransaction(transactionId)
+    await removeTransaction(transactionId ?? '')
     expect(await paymentRow('2026-10-15')).toMatchObject({
       status: 'open',
       amount: m(400),

@@ -193,6 +193,30 @@ describe('autoPlan', () => {
     expect(plan.review).toEqual([])
   })
 
+  it('reviews a varying bill’s set-aside: its amount is only a guess', () => {
+    const electricity = bill({
+      id: 'power',
+      walletId: 'main',
+      amountVaries: true,
+    })
+    const line = planned({
+      id: 'power-line',
+      origin: 'bill',
+      goalId: null,
+      billId: 'power',
+      walletId: 'main',
+      amount: m(100),
+      date: TODAY,
+      occurrence: TODAY,
+    })
+    const plan = autoPlan(
+      [line],
+      ctx({ bills: new Map([['power', electricity]]) }),
+    )
+    expect(plan.setAsides).toEqual([])
+    expect(plan.review).toEqual(['power-line'])
+  })
+
   it('reviews everything without a deposit wallet', () => {
     const plan = autoPlan(
       [save('x', 'trip', 'main', m(10))],

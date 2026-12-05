@@ -3,7 +3,9 @@
  * or an earlier one (skipped, or before `nextDue` with no payment on record) — in full or in
  * part. The payment settles that occurrence's planned row (made on the spot when the planner has
  * not generated one), releases what it had set aside in the paying wallet, and moves `nextDue`
- * on once the occurrence is settled. What a settled occurrence still holds comes back as a
+ * on once the occurrence is settled. Money the occurrence holds outside the wallets can pay
+ * first, when asked (`useOutside`): those set-asides are released as spent outside, and only the
+ * rest — if any — is a transaction. What a settled occurrence still holds comes back as a
  * leftover report for the prompt.
  */
 import { db } from '#/db/db'
@@ -12,6 +14,7 @@ import { plannedIdFor } from '#/features/planned/data/ids'
 import {
   closeRest,
   confirmPlanned,
+  settledNow,
   editPlannedAmount,
   reopenToPay,
   replanSettledOccurrence,
@@ -21,7 +24,11 @@ import {
 } from '#/features/planned/data/mutations'
 import { billOwner } from '#/features/planned/data/owners'
 import { requestPlanRecalc } from '#/features/planned/data/recalcRequests'
-import { currentRates, insertPlanned } from '#/features/planned/data/rows'
+import {
+  closeCovered,
+  currentRates,
+  insertPlanned,
+} from '#/features/planned/data/rows'
 import { leftoverFor } from '#/features/planning/data/leftover'
 import type { LeftoverReport } from '#/features/planning/data/leftover'
 import {
@@ -32,8 +39,11 @@ import {
 } from '#/features/planning/data/occurrences'
 import {
   heldInWallet,
+  outsideCovers,
   releaseForPayment,
+  releaseOutsideForPayment,
 } from '#/features/setAsides/data/payment'
+import { isoOf } from '#/features/planned/data/dates'
 import { convertMinor } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
 import type { RatesMap } from '#/lib/config/rates'
@@ -50,10 +60,15 @@ export type PayBillInput = {
   /** When it was paid; defaults to today. */
   date?: string
   note?: string | null
+  /** Pay with what the occurrence holds outside the wallets first. */
+  useOutside?: boolean
 }
 
 export type PayBillResult = {
-  transactionId: string
+  /** Null when money held outside paid it all. */
+  transactionId: string | null
+  /** The wallet that paid; null when money held outside paid it all. */
+  walletId: string | null
   occurrence: string
   /** `done` once the occurrence is paid in full; `open` after a part payment. */
   status: LocalPlanned['status']
@@ -120,9 +135,10 @@ function withPayingWallet(
   report: LeftoverReport,
   bill: LocalBill,
   setAsides: ReadonlyArray<LocalSetAside>,
-  payingWalletId: string,
+  payingWalletId: string | null,
   rates: RatesMap,
 ): LeftoverReport {
+  if (!payingWalletId) return report
   const held = heldInWallet(
     setAsides,
     { billId: bill.id, occurrence: report.occurrence },
@@ -159,7 +175,7 @@ function withPayingWallet(
 async function afterPayment(
   bill: LocalBill,
   occurrence: string,
-  payingWalletId: string,
+  payingWalletId: string | null,
 ): Promise<LeftoverReport> {
   const [after, rows, latest, rates] = await Promise.all([
     paymentsOf(bill),
@@ -179,6 +195,25 @@ async function afterPayment(
   if (!(await replanSettledOccurrence(bill.id, occurrence)))
     return { ...report, lines: [], total: 0 }
   return withPayingWallet(report, bill, setAsides, payingWalletId, rates)
+}
+
+const requireWallet = (walletId: string | null): string => {
+  if (!walletId) throw new MoneyActionError('no_wallet')
+  return walletId
+}
+
+/**
+ * Outside money paid it all, so no transaction settles the row: it closes on what was spent
+ * outside (a varying bill takes that as its amount) and `nextDue` moves on.
+ */
+async function settleOutsideOnly(
+  row: LocalPlanned,
+  billId: string,
+): Promise<LocalPlanned['status']> {
+  await closeCovered([row.id])
+  await settleVaryingRow(row.id)
+  await syncBillNextDue(billId)
+  return (await db.plannedTransactions.get(row.id))?.status ?? 'open'
 }
 
 /** How far back an earlier occurrence may be picked — a monthly bill's ten years. */
@@ -205,25 +240,51 @@ export async function payBill(
     throw new MoneyActionError('bad_occurrence')
   const existing = payments.get(occurrence)
   if (existing?.status === 'done') throw new MoneyActionError('closed')
+  const paidFor = { billId: bill.id, occurrence }
   const walletId = input.walletId ?? bill.walletId
-  if (!walletId) throw new MoneyActionError('no_wallet')
 
   const row = await paymentRow(bill, occurrence, existing)
+  const rates = await currentRates()
+  const total =
+    input.amount ?? Math.max(0, row.amount - (await settledNow(row)))
+  const outside = input.useOutside
+    ? await outsideCovers(paidFor, total, bill.currency, rates)
+    : 0
+  const fromWallet = outside > 0 ? total - outside : input.amount
+  const payingWalletId =
+    fromWallet === undefined || fromWallet > 0 ? requireWallet(walletId) : null
+
   await reopenToPay(row.id)
-  const result = await confirmPlanned(row.id, {
-    amount: input.amount,
-    walletId,
-    date: input.date,
-    note: input.note,
-  })
+  if (outside > 0)
+    await releaseOutsideForPayment(
+      paidFor,
+      {
+        amount: total,
+        currency: bill.currency,
+        date: input.date ?? isoOf(new Date()),
+      },
+      rates,
+    )
+  let transactionId: string | null = null
+  let status: LocalPlanned['status']
+  if (payingWalletId) {
+    const result = await confirmPlanned(row.id, {
+      amount: fromWallet,
+      walletId: payingWalletId,
+      date: input.date,
+      note: input.note,
+    })
+    transactionId = result.settlementId
+    status = result.status
+  } else status = await settleOutsideOnly(row, bill.id)
   // `nextDue` has moved on past it: this is a record of the past, and nothing more is owed.
-  if (result.status === 'open' && occurrence < bill.nextDue)
-    await closeRest(row.id)
+  if (status === 'open' && occurrence < bill.nextDue) await closeRest(row.id)
   return {
-    transactionId: result.settlementId,
+    transactionId,
+    walletId: payingWalletId,
     occurrence,
-    status: occurrence < bill.nextDue ? 'done' : result.status,
-    leftover: await afterPayment(bill, occurrence, walletId),
+    status: occurrence < bill.nextDue ? 'done' : status,
+    leftover: await afterPayment(bill, occurrence, payingWalletId),
   }
 }
 

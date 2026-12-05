@@ -52,7 +52,8 @@ function nextOpenAfter(
 export function leftoverFor(args: {
   bill: LocalBill
   occurrence: string
-  payingWalletId: string
+  /** Null when money held outside paid it all. */
+  payingWalletId: string | null
   setAsides: ReadonlyArray<LocalSetAside>
   /** The bill's planned payment rows by occurrence (`paymentRowsOf`). */
   payments: ReadonlyMap<string, LocalPlanned>

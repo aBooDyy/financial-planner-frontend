@@ -29,7 +29,7 @@ export type LeftoverChoice = 'move' | 'free' | 'keep'
 export async function resolveLeftover(
   report: LeftoverReport,
   choice: LeftoverChoice,
-  options: { payingWalletId: string; date?: string },
+  options: { payingWalletId: string | null; date?: string },
 ): Promise<void> {
   const date = options.date ?? isoOf(new Date())
   if (choice === 'free') {
@@ -54,7 +54,9 @@ export async function resolveLeftover(
     )
     return
   }
-  const paying = await db.balanceNodes.get(options.payingWalletId)
+  const paying = options.payingWalletId
+    ? await db.balanceNodes.get(options.payingWalletId)
+    : undefined
   if (!paying || paying.deleted !== 0 || paying.kind !== 'wallet')
     throw new MoneyActionError('no_wallet')
   const bill = await db.bills.get(report.billId)

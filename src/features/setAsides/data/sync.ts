@@ -132,7 +132,7 @@ const unreleasedHere = (local: LocalSetAside): boolean => {
  * The local row on the server's version. Releasing rides a batch or a close, never an edit, so
  * the release fields are the server's — re-sending ours would un-release money another device
  * paid or freed, counting it as both spent and set aside. The one exception is this device's
- * own un-release, which is the change being sent.
+ * own un-release, which is the change being sent (and sends `spent_outside` false).
  */
 const onServer = (local: LocalSetAside, server: SetAside): LocalSetAside =>
   unreleasedHere(local)
@@ -143,6 +143,7 @@ const onServer = (local: LocalSetAside, server: SetAside): LocalSetAside =>
         releasedAt: server.releasedAt,
         releasedById: server.releasedById,
         movedByTransferId: server.movedByTransferId,
+        spentOutside: server.spentOutside,
       }
 
 async function rebaseSetAside(entry: OutboxEntry): Promise<void> {

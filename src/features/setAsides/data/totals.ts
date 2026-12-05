@@ -18,6 +18,17 @@ export const isLiveSetAside = (
   a: Pick<LocalSetAside, 'releasedAt' | 'deleted'>,
 ): boolean => a.deleted === 0 && a.releasedAt === null
 
+/** Outside money that itself paid for its bill or goal — no transaction records it. */
+export const isSpentOutside = (
+  a: Pick<LocalSetAside, 'releasedAt' | 'spentOutside'>,
+): boolean => a.releasedAt !== null && a.spentOutside === true
+
+/** Released by being used: by a payment (`releasedById`), or spent outside. */
+export const isUsedSetAside = (
+  a: Pick<LocalSetAside, 'releasedAt' | 'releasedById' | 'spentOutside'>,
+): boolean =>
+  a.releasedAt !== null && (a.releasedById !== null || isSpentOutside(a))
+
 /** One bill's or goal's set-aside in a wallet, in the wallet's currency. */
 export type WalletSetAsideLine = {
   ownerId: string

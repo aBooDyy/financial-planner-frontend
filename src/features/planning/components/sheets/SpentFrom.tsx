@@ -6,10 +6,12 @@ import type { GoalSpendPart } from '#/features/planning/actions/goalMoney'
 import type { HeldLine } from '#/features/planning/data/status'
 import type { PlanningWallet } from '#/features/planning/hooks/usePlanningWallets'
 import { money } from '#/features/planning/view/format'
+import { outsideOfHeld } from '#/features/planning/view/payNow'
 import { InfoLine } from '#/features/planning/components/kit/InfoLine'
 import { WalletPills } from '#/features/planning/components/editors/fields/WalletPills'
 import { minorToInputValue, parseAmountToMinor } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
+import { OutsideToggle } from './OutsideToggle'
 import { SplitRows } from './SplitRows'
 import type { SplitRow } from './SplitRows'
 
@@ -17,7 +19,8 @@ import type { SplitRow } from './SplitRows'
  * "I spent it": which wallets paid and how much each (D30, 03 §5). One wallet by default,
  * its amount what that wallet holds for the goal; or a split, one row per wallet holding some.
  * Each wallet's spend releases only its own set-asides, so every Balance still matches its
- * bank; what is left (other wallets, money held outside) is freed by the close.
+ * bank. Money held outside can be marked spent too; what is left (other wallets, money held
+ * outside when not spent) is freed by the close.
  */
 export function useSpentFrom(args: {
   heldIn: ReadonlyArray<HeldLine>
@@ -32,6 +35,9 @@ export function useSpentFrom(args: {
   const [typed, setTyped] = useState<string | null>(null)
   const [split, setSplit] = useState(false)
   const [rows, setRows] = useState<SplitRow[]>([])
+  const [useOutside, setUseOutside] = useState(false)
+  const outside = outsideOfHeld(heldIn)
+  const spendsOutside = useOutside && outside.amount > 0
 
   const amountText = typed ?? minorToInputValue(heldBy(walletId), currency)
   const parts: GoalSpendPart[] = split
@@ -42,7 +48,12 @@ export function useSpentFrom(args: {
         }))
         .filter((p) => p.walletId && p.amount > 0)
     : walletId
-      ? [{ walletId, amount: parseAmountToMinor(amountText, currency) ?? 0 }]
+      ? [
+          {
+            walletId,
+            amount: parseAmountToMinor(amountText, currency) ?? 0,
+          },
+        ].filter((p) => !spendsOutside || p.amount > 0)
       : []
 
   const spentByWallet = new Map<string, number>()
@@ -53,11 +64,12 @@ export function useSpentFrom(args: {
     )
   const released = [...spentByWallet].reduce(
     (sum, [id, amount]) => sum + Math.min(amount, heldBy(id)),
-    0,
+    spendsOutside ? outside.amount : 0,
   )
 
-  const block =
-    !split && !walletId
+  const block = spendsOutside
+    ? null
+    : !split && !walletId
       ? 'Pick the wallet it was paid from'
       : !split && (parts[0]?.amount ?? 0) <= 0
         ? 'Enter how much you spent'
@@ -81,6 +93,9 @@ export function useSpentFrom(args: {
     rows,
     setRows,
     parts,
+    outside,
+    useOutside: spendsOutside,
+    setUseOutside,
     freed: Math.max(0, held - released),
     block,
   }
@@ -140,6 +155,14 @@ export function SpentFrom({ state, wallets, currency }: Props) {
           />
         </>
       )}
+      <OutsideToggle
+        amount={state.outside.amount}
+        labels={state.outside.labels}
+        currency={currency}
+        checked={state.useOutside}
+        onCheckedChange={state.setUseOutside}
+        consequence="It was spent too, so it isn’t freed."
+      />
       <ToggleCard
         title="Paid from several wallets"
         description="Record what each wallet paid."

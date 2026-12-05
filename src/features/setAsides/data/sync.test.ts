@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '#/db/db'
 import type { LocalSetAside, OutboxEntry } from '#/db/types'
-import type { SetAside } from '#/features/setAsides/api/types'
+import { toSetAside } from '#/features/setAsides/api/types'
+import type { SetAside, SetAsideWire } from '#/features/setAsides/api/types'
 import { setAside } from '#/features/planned/testing/fixtures'
 import { ApiError } from '#/lib/apiError'
 
@@ -217,6 +218,98 @@ describe('pushSetAsidesEntry', () => {
       releasedAt: null,
       dirty: 0,
     })
+  })
+
+  it('takes spent_outside from the server while rebasing an edit', async () => {
+    const local = setAside({
+      id: 'a1',
+      source: 'outside',
+      walletId: null,
+      externalLabel: 'Cash',
+      dirty: 1,
+      version: 'v1',
+      note: 'mine',
+    })
+    await db.setAsides.put(local)
+    const fresh = asServer(
+      { ...local, releasedAt: '2026-10-01', spentOutside: true },
+      'v2',
+    )
+    api.update
+      .mockRejectedValueOnce(
+        new ApiError({ status: 409, code: 'common.conflict', message: '' }),
+      )
+      .mockImplementationOnce(() =>
+        Promise.resolve({ ...fresh, version: 'v3' }),
+      )
+    api.list.mockResolvedValue([fresh])
+    const entry = await queue({
+      op: 'update',
+      entity: 'setAside',
+      id: 'a1',
+      payload: {},
+      baseVersion: 'v1',
+    })
+
+    await pushSetAsidesEntry(entry)
+
+    expect(api.update.mock.calls[1][1]).toMatchObject({
+      note: 'mine',
+      released_at: '2026-10-01',
+      released_by_id: null,
+      spent_outside: true,
+    })
+    expect(await db.setAsides.get('a1')).toMatchObject({ spentOutside: true })
+  })
+
+  it('sends spent_outside false when un-releasing outside money that paid', async () => {
+    const spent = setAside({
+      id: 'a1',
+      source: 'outside',
+      walletId: null,
+      externalLabel: 'Cash',
+      releasedAt: '2026-10-01',
+      spentOutside: true,
+    })
+    api.list.mockResolvedValueOnce([asServer(spent, 'v1')])
+    await pullSetAsides()
+    await unreleaseSetAside('a1')
+
+    const [entry] = await db.outbox.toArray()
+    expect(entry.payload).toMatchObject({
+      released_at: null,
+      spent_outside: false,
+    })
+    expect(await db.setAsides.get('a1')).toMatchObject({
+      releasedAt: null,
+      spentOutside: false,
+    })
+  })
+
+  it('reads a wire row without spent_outside as not spent', () => {
+    const wire: SetAsideWire = {
+      id: 'a1',
+      goal_id: 'g',
+      bill_id: null,
+      occurrence: null,
+      source: 'OUTSIDE',
+      wallet_id: null,
+      external_label: 'Cash',
+      amount: 100,
+      currency: 'SAR',
+      note: null,
+      position: 0,
+      date: '2026-10-01',
+      planned_id: null,
+      released_at: '2026-10-02',
+      released_by_id: null,
+      moved_by_transfer_id: null,
+      created_at: '',
+      updated_at: '',
+      version: 'v1',
+    }
+    expect(toSetAside(wire).spentOutside).toBe(false)
+    expect(toSetAside({ ...wire, spent_outside: true }).spentOutside).toBe(true)
   })
 
   it('settles an un-release the server refuses because the owner closed', async () => {

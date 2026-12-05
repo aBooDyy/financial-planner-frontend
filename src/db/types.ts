@@ -281,6 +281,11 @@ export type LocalSetAside = {
   releasedById: string | null
   /** The transfer a move rode on, on both the released row and the new one. */
   movedByTransferId: string | null
+  /**
+   * Released because the outside money itself paid for the bill or goal (no transaction).
+   * Rows stored before the field read it as missing, i.e. false.
+   */
+  spentOutside: boolean
   createdAt: string
   updatedAt: string
   version: string

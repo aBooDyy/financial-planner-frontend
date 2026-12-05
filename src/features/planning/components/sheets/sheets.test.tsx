@@ -214,6 +214,77 @@ describe('Pay now and the leftover prompt', () => {
     expect((await db.setAsides.get('sa-main'))?.releasedAt).not.toBeNull()
   })
 
+  it('pays with money held outside when asked, and only the rest leaves the wallet', async () => {
+    await db.setAsides.put(
+      setAside({
+        id: 'sa-cash',
+        goalId: null,
+        billId: 'ins',
+        occurrence: '2027-03-01',
+        source: 'outside',
+        walletId: null,
+        externalLabel: 'Cash at home',
+        amount: m(1000),
+      }),
+    )
+    const onLeftover = vi.fn()
+    render(
+      <PayNowSheet billId="ins" onClose={vi.fn()} onLeftover={onLeftover} />,
+    )
+    fireEvent.click(
+      await screen.findByRole('switch', { name: /Use SR 1,000 held outside/ }),
+    )
+    expect(
+      screen.getByText(
+        'SR 1,000 is paid with money held outside; SR 200 leaves Main bank.',
+      ),
+    ).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Record SR 1,200 payment' }),
+    )
+    await waitFor(() => expect(onLeftover).toHaveBeenCalled())
+    expect(onLeftover.mock.calls[0][1]).toBe('main')
+    expect((await db.transactions.toArray())[0]).toMatchObject({
+      billId: 'ins',
+      amount: m(200),
+    })
+    expect(await db.setAsides.get('sa-cash')).toMatchObject({
+      spentOutside: true,
+    })
+  })
+
+  it('needs no wallet when money held outside pays it all', async () => {
+    await db.setAsides.put(
+      setAside({
+        id: 'sa-cash',
+        goalId: null,
+        billId: 'ins',
+        occurrence: '2027-03-01',
+        source: 'outside',
+        walletId: null,
+        externalLabel: 'Cash at home',
+        amount: m(1200),
+      }),
+    )
+    const onLeftover = vi.fn()
+    render(
+      <PayNowSheet billId="ins" onClose={vi.fn()} onLeftover={onLeftover} />,
+    )
+    fireEvent.click(
+      await screen.findByRole('switch', { name: /Use SR 1,200 held outside/ }),
+    )
+    expect(screen.queryByText('Paid from')).toBeNull()
+    expect(screen.getByText('Nothing leaves your wallets.')).toBeTruthy()
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Pay SR 1,200 from money held outside',
+      }),
+    )
+    await waitFor(() => expect(onLeftover).toHaveBeenCalled())
+    expect(onLeftover.mock.calls[0][1]).toBeNull()
+    expect(await db.transactions.count()).toBe(0)
+  })
+
   it('frees the leftover where it is', async () => {
     const onClose = vi.fn()
     render(

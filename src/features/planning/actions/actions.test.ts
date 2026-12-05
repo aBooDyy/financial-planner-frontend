@@ -28,6 +28,7 @@ import { MoneyActionError } from './errors'
 import { markGoalSpent, spendFromGoal } from './goalMoney'
 import { resolveLeftover } from './leftover'
 import { payBill } from './payBill'
+import { takeBackOutsidePayment } from './paymentUndo'
 
 vi.mock('#/db/sync', () => ({ schedulePush: () => undefined }))
 
@@ -179,7 +180,7 @@ describe('Pay now', () => {
     const result = await payBill('rent', { date: '2026-10-04' })
     expect(result).toMatchObject({ occurrence: '2026-10-05', status: 'done' })
     expect((await db.bills.get('rent'))?.nextDue).toBe('2026-11-05')
-    const tx = await db.transactions.get(result.transactionId)
+    const tx = await db.transactions.get(result.transactionId ?? '')
     expect(tx).toMatchObject({
       billId: 'rent',
       amount: m(3000),
@@ -284,6 +285,116 @@ describe('Pay now', () => {
       ['transfer_in', 'main', 300],
       ['transfer_out', 'savings', 300],
     ])
+  })
+})
+
+describe('Pay now with money held outside', () => {
+  const cash = (amount: number, over: Parameters<typeof setAside>[0] = {}) =>
+    setAside({
+      goalId: null,
+      billId: 'rent',
+      occurrence: '2026-10-05',
+      source: 'outside',
+      walletId: null,
+      externalLabel: 'Cash at home',
+      amount,
+      ...over,
+    })
+  const paymentRow = async () =>
+    (
+      await db.plannedTransactions.where('billId').equals('rent').toArray()
+    ).find((p) => p.role === 'payment' && p.occurrence === '2026-10-05')
+
+  it('pays it all from outside: no transaction, the occurrence settled and next due moved on', async () => {
+    await db.setAsides.bulkPut([
+      cash(m(2000), { id: 'c1', date: '2026-09-01' }),
+      cash(m(2000), { id: 'c2', date: '2026-09-10' }),
+    ])
+    const result = await payBill('rent', {
+      useOutside: true,
+      date: '2026-10-04',
+    })
+    expect(result).toMatchObject({
+      transactionId: null,
+      walletId: null,
+      status: 'done',
+    })
+    expect(await db.transactions.count()).toBe(0)
+    expect((await paymentRow())?.status).toBe('done')
+    expect((await db.bills.get('rent'))?.nextDue).toBe('2026-11-05')
+    expect(await db.setAsides.get('c1')).toMatchObject({
+      releasedAt: '2026-10-04',
+      spentOutside: true,
+      amount: m(2000),
+    })
+    expect(await db.setAsides.get('c2')).toMatchObject({
+      spentOutside: true,
+      amount: m(1000),
+    })
+    // The split's live remainder is what the settled occurrence still holds.
+    expect(result.leftover.lines).toEqual([
+      expect.objectContaining({
+        externalLabel: 'Cash at home',
+        amount: m(1000),
+      }),
+    ])
+    expect(takePlanRecalcRequests()).toEqual([
+      { owner: billOwner('rent'), quiet: true },
+    ])
+  })
+
+  it('pays the rest from the wallet, and needs a wallet only for that rest', async () => {
+    await db.setAsides.put(cash(m(1000), { id: 'c1' }))
+    await db.bills.update('rent', { walletId: null })
+    await expect(payBill('rent', { useOutside: true })).rejects.toMatchObject({
+      code: 'no_wallet',
+    })
+    expect((await db.setAsides.get('c1'))?.releasedAt).toBeNull()
+
+    const result = await payBill('rent', {
+      useOutside: true,
+      walletId: 'main',
+      date: '2026-10-04',
+    })
+    expect(result).toMatchObject({ walletId: 'main', status: 'done' })
+    expect(await db.transactions.get(result.transactionId ?? '')).toMatchObject(
+      { walletId: 'main', amount: m(2000) },
+    )
+    expect(await db.setAsides.get('c1')).toMatchObject({ spentOutside: true })
+    expect(result.leftover.lines).toEqual([])
+  })
+
+  it('leaves outside money alone unless asked', async () => {
+    await db.setAsides.put(cash(m(1000), { id: 'c1' }))
+    const result = await payBill('rent', { walletId: 'main' })
+    expect(await db.transactions.get(result.transactionId ?? '')).toMatchObject(
+      { amount: m(3000) },
+    )
+    expect((await db.setAsides.get('c1'))?.releasedAt).toBeNull()
+  })
+
+  it('gives a varying bill the amount paid outside', async () => {
+    await db.bills.update('rent', { amountVaries: true })
+    await db.setAsides.put(cash(m(5000), { id: 'c1' }))
+    await payBill('rent', { useOutside: true, amount: m(2500) })
+    expect(await paymentRow()).toMatchObject({
+      amount: m(2500),
+      status: 'done',
+    })
+  })
+
+  it('takes an outside payment back: live again, the occurrence open and next due back', async () => {
+    await db.setAsides.put(cash(m(3000), { id: 'c1' }))
+    await payBill('rent', { useOutside: true })
+    expect((await db.bills.get('rent'))?.nextDue).toBe('2026-11-05')
+
+    await takeBackOutsidePayment('c1')
+    expect(await db.setAsides.get('c1')).toMatchObject({
+      releasedAt: null,
+      spentOutside: false,
+    })
+    expect((await paymentRow())?.status).toBe('open')
+    expect((await db.bills.get('rent'))?.nextDue).toBe('2026-10-05')
   })
 })
 
@@ -521,6 +632,62 @@ describe('Use it and I spent it', () => {
       ['savings', 300],
     ])
     expect((await db.setAsides.toArray()).filter(isLiveSetAside)).toEqual([])
+  })
+})
+
+describe('Use it and I spent it with money held outside', () => {
+  beforeEach(async () => {
+    await db.goals.put(
+      goal({ id: 'trip', target: m(5000), useCategoryId: catId('travel') }),
+    )
+    await db.setAsides.bulkPut([
+      setAside({ id: 'm', goalId: 'trip', walletId: 'main', amount: m(800) }),
+      setAside({
+        id: 'o',
+        goalId: 'trip',
+        source: 'outside',
+        walletId: null,
+        externalLabel: 'Cash with mom',
+        amount: m(300),
+      }),
+    ])
+  })
+
+  it('Use it spends outside money first, the rest from the wallet', async () => {
+    const id = await spendFromGoal('trip', {
+      amount: m(500),
+      walletId: 'main',
+      useOutside: true,
+    })
+    expect(await db.transactions.get(id ?? '')).toMatchObject({
+      walletId: 'main',
+      amount: m(200),
+    })
+    expect(await db.setAsides.get('o')).toMatchObject({ spentOutside: true })
+  })
+
+  it('Use it needs no wallet or transaction when outside money covers it', async () => {
+    await db.goals.update('trip', { useCategoryId: null })
+    const id = await spendFromGoal('trip', {
+      amount: m(200),
+      walletId: '',
+      useOutside: true,
+    })
+    expect(id).toBeNull()
+    expect(await db.transactions.count()).toBe(0)
+  })
+
+  it('I spent it marks the outside money spent instead of freeing it', async () => {
+    await markGoalSpent('trip', {
+      walletId: 'main',
+      useOutside: true,
+      date: '2026-09-24',
+    })
+    expect(await db.setAsides.get('o')).toMatchObject({
+      releasedAt: '2026-09-24',
+      spentOutside: true,
+    })
+    expect((await db.goals.get('trip'))?.closedAt).toBe('2026-09-24')
   })
 })
 

@@ -227,7 +227,11 @@ function CycleEntries({ bill, cycle }: { bill: LocalBill; cycle: BillCycle }) {
           title={`Set aside ${cycleDate(a.date, today)}`}
           sub={
             (walletName(a.walletId) ?? a.externalLabel ?? 'Held outside') +
-            (a.releasedById ? ' · used by the payment' : '')
+            (a.releasedById
+              ? ' · used by the payment'
+              : a.spentOutside
+                ? ' · paid with it'
+                : '')
           }
           amount={money(inBill(a), bill.currency)}
           onClick={() => openSheet({ kind: 'setAside', id: a.id })}

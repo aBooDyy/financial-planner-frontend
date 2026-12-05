@@ -70,8 +70,13 @@ type Split = {
 /**
  * What a release records on the row. `carriedBy` is the transfer that took the money off, when
  * one did; otherwise the row keeps the one that brought it, as the server keeps it.
+ * `spentOutside`: the outside money itself paid, so no transaction names it.
  */
-type Release = { releasedById: string | null; carriedBy?: string | null }
+type Release = {
+  releasedById: string | null
+  carriedBy?: string | null
+  spentOutside?: boolean
+}
 
 /** Release `part` of a live row on `on`; the rest, if any, stays live under a new id. */
 function split(
@@ -89,6 +94,7 @@ function split(
     releasedAt: on,
     releasedById: release.releasedById,
     movedByTransferId: release.carriedBy ?? row.movedByTransferId,
+    spentOutside: release.spentOutside ?? false,
     updatedAt: ts,
     dirty: 1,
   }
@@ -100,6 +106,7 @@ function split(
       ...row,
       id: remainderId,
       amount: row.amount - amount,
+      spentOutside: false,
       createdAt: ts,
       updatedAt: ts,
       version: '',
@@ -165,20 +172,26 @@ function chunks<T>(items: ReadonlyArray<T>): T[][] {
 /**
  * Release set-asides — wholly, or in part. `releasedById` names the transaction that used
  * them — a payment, or the transfer leg that carried a leftover to one (it must be one of the
- * user's transactions). Throws `SetAsideBatchError` for a row that is not live; nothing is
- * written then.
+ * user's transactions). `spentOutside` marks outside rows whose money itself paid (never with
+ * `releasedById`). Throws `SetAsideBatchError` for a row that is not live; nothing is written
+ * then.
  */
 export async function releaseSetAsides(
   parts: ReadonlyArray<SetAsidePart>,
-  options: { releasedAt?: string; releasedById?: string | null } = {},
+  options: {
+    releasedAt?: string
+    releasedById?: string | null
+    spentOutside?: boolean
+  } = {},
 ): Promise<void> {
   if (parts.length === 0) return
   const releasedAt = options.releasedAt ?? isoOf(new Date())
   const releasedById = options.releasedById ?? null
+  const spentOutside = options.spentOutside ?? false
   await db.transaction('rw', db.setAsides, db.outbox, async () => {
     const ts = now()
     const splits = (await liveRows(parts)).map((row, i) =>
-      split(row, parts[i], releasedAt, { releasedById }, ts),
+      split(row, parts[i], releasedAt, { releasedById, spentOutside }, ts),
     )
     for (const chunk of chunks(splits)) {
       await queueBatch(
@@ -189,6 +202,7 @@ export async function releaseSetAsides(
         {
           released_at: releasedAt,
           ...(releasedById ? { released_by_id: releasedById } : {}),
+          ...(spentOutside ? { spent_outside: true } : {}),
           items: chunk.map((s) => s.item),
         },
       )
@@ -313,6 +327,7 @@ async function movedCopy(
       releasedAt: null,
       releasedById: null,
       movedByTransferId: transferId,
+      spentOutside: false,
       createdAt: ts,
       updatedAt: ts,
       version: '',

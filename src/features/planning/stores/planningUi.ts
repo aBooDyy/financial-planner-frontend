@@ -35,7 +35,8 @@ export type PlanningSheet =
   | {
       kind: 'leftover'
       report: LeftoverReport
-      payingWalletId: string
+      /** Null when money held outside paid it all. */
+      payingWalletId: string | null
       date: string
     }
   | { kind: 'markDone'; owner: PlanOwner }

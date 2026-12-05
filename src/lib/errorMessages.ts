@@ -106,6 +106,8 @@ const MESSAGES: Record<string, string> = {
   'planning.set_aside.planned_invalid':
     'That upcoming set-aside is no longer available.',
   'planning.set_aside.already_released': 'That money was already freed up.',
+  'planning.set_aside.spent_outside_invalid':
+    'Only money held outside your wallets can pay without a transaction.',
   'planning.set_aside.owner_closed':
     'That bill or goal is done — reopen it to set money aside for it.',
   'planning.close.too_many_set_asides':

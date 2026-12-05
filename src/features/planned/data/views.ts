@@ -185,11 +185,7 @@ export function buildPlannedList(input: PlannedListInput): PlannedListView {
       oneTap:
         !!wallet &&
         settled === 0 &&
-        !(
-          item.role === 'payment' &&
-          item.billId &&
-          input.varyingBillIds?.has(item.billId)
-        ),
+        !(item.billId && input.varyingBillIds?.has(item.billId)),
       sequence,
     }
   }

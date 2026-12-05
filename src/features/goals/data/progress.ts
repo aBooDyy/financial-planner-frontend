@@ -1,16 +1,20 @@
 /**
- * How far each goal has come: its live set-asides plus what was already used (spent) from it.
- * Spending from a goal releases the set-asides it used explicitly, so the two never overlap.
+ * How far each goal has come: its live set-asides plus what was already used from it — spent
+ * from a wallet, or spent straight from money held outside. Spending releases the set-asides it
+ * used explicitly, so the parts never overlap.
  */
 import type { LocalGoal, LocalSetAside, LocalTransaction } from '#/db/types'
-import { isLiveSetAside } from '#/features/setAsides/data/totals'
+import {
+  isLiveSetAside,
+  isSpentOutside,
+} from '#/features/setAsides/data/totals'
 import { convertMinor } from '#/lib/currency'
 import type { RatesMap } from '#/lib/config/rates'
 
 export type GoalProgress = {
   /** Σ live set-asides, in the goal's currency. */
   setAside: number
-  /** Σ spending linked to the goal, in the goal's currency. */
+  /** Σ spending linked to the goal plus set-asides spent outside, in the goal's currency. */
   used: number
   /** `setAside + used`. */
   progress: number
@@ -36,8 +40,11 @@ export function goalProgress(
     const byWallet: Partial<Record<string, number>> = {}
     let setAside = 0
     let outside = 0
+    let spentOutside = 0
     for (const a of setAsides) {
-      if (a.goalId !== g.id || !isLiveSetAside(a)) continue
+      if (a.goalId !== g.id || a.deleted !== 0) continue
+      if (isSpentOutside(a)) spentOutside += inGoal(a.amount, a.currency)
+      if (!isLiveSetAside(a)) continue
       const amount = inGoal(a.amount, a.currency)
       setAside += amount
       if (a.source === 'wallet' && a.walletId)
@@ -46,7 +53,7 @@ export function goalProgress(
     }
     const used = txns
       .filter((t) => t.deleted === 0 && t.goalId === g.id && t.type === 'spend')
-      .reduce((sum, t) => sum + inGoal(t.amount, t.currency), 0)
+      .reduce((sum, t) => sum + inGoal(t.amount, t.currency), spentOutside)
     out[g.id] = {
       setAside,
       used,

@@ -16,7 +16,11 @@ import {
   occurrenceAmount,
   paymentRowsOf,
 } from '#/features/planning/data/occurrences'
-import { isLiveSetAside } from '#/features/setAsides/data/totals'
+import { settlesItsRow } from '#/features/planned/data/settle'
+import {
+  isLiveSetAside,
+  isSpentOutside,
+} from '#/features/setAsides/data/totals'
 import type { ChipTone } from '#/features/planning/components/kit/StatusChip'
 import { convertMinor } from '#/lib/currency'
 import type { RatesMap } from '#/lib/config/rates'
@@ -43,7 +47,7 @@ export type BillCycle = {
   /** The bill's estimate rather than a figure known for this occurrence. */
   estimate: boolean
   payments: LocalTransaction[]
-  /** Its set-asides still live or used by a payment; the rest is in the history. */
+  /** Its set-asides still live or used (by a payment, or spent outside); the rest is in the history. */
   setAsides: LocalSetAside[]
 }
 
@@ -92,7 +96,7 @@ function cycleOf(
       a.deleted === 0 &&
       a.billId === bill.id &&
       a.occurrence === occurrence &&
-      (a.releasedAt === null || a.releasedById !== null),
+      settlesItsRow(a),
   )
   const stale =
     occurrence < bill.nextDue || bill.closedAt !== null
@@ -114,7 +118,10 @@ function cycleOf(
     plannedId: row?.id ?? null,
     state,
     amount: occurrenceAmount(bill, row),
-    paid: payments.reduce((sum, t) => sum + inBill(t), 0),
+    paid: [...payments, ...setAsides.filter(isSpentOutside)].reduce(
+      (sum, t) => sum + inBill(t),
+      0,
+    ),
     setAside: setAsides
       .filter(isLiveSetAside)
       .reduce((sum, a) => sum + inBill(a), 0),

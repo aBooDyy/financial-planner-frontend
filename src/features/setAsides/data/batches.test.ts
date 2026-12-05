@@ -59,6 +59,50 @@ beforeEach(async () => {
 })
 
 describe('releaseSetAsides', () => {
+  it('marks outside money spent, the split remainder staying live and unmarked', async () => {
+    await db.setAsides.put(
+      setAside({
+        id: 'o1',
+        goalId: 'g1',
+        source: 'outside',
+        walletId: null,
+        externalLabel: 'Cash at home',
+        amount: m(300),
+        version: 'v1',
+      }),
+    )
+
+    await releaseSetAsides([{ id: 'o1', amount: m(100) }], {
+      releasedAt: '2026-11-01',
+      spentOutside: true,
+    })
+
+    expect(await db.setAsides.get('o1')).toMatchObject({
+      amount: m(100),
+      releasedAt: '2026-11-01',
+      releasedById: null,
+      spentOutside: true,
+    })
+    const payload = (await onlyEntry()).payload as ReleaseWire
+    const remainderId = payload.items[0].remainder_id as string
+    expect(await db.setAsides.get(remainderId)).toMatchObject({
+      amount: m(200),
+      releasedAt: null,
+      spentOutside: false,
+    })
+    expect(payload).toEqual({
+      released_at: '2026-11-01',
+      spent_outside: true,
+      items: [{ id: 'o1', amount: m(100), remainder_id: remainderId }],
+    })
+  })
+
+  it('sends no spent_outside on an ordinary release', async () => {
+    await releaseSetAsides([{ id: 'a2' }], { releasedAt: '2026-11-01' })
+    expect((await onlyEntry()).payload).not.toHaveProperty('spent_outside')
+    expect(await db.setAsides.get('a2')).toMatchObject({ spentOutside: false })
+  })
+
   it('releases whole rows and splits a part, queueing one batch over every row', async () => {
     await releaseSetAsides([{ id: 'a1', amount: m(200) }, { id: 'a2' }], {
       releasedAt: '2026-11-01',

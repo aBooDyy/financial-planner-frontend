@@ -36,6 +36,32 @@ describe('goalProgress', () => {
     expect(p.outside).toBe(0)
   })
 
+  it('counts money spent outside as used', () => {
+    const p = goalProgress(
+      [umrah],
+      [
+        putAside(m(500), null),
+        {
+          ...putAside(m(700), null),
+          releasedAt: '2026-09-01',
+          spentOutside: true,
+        },
+        {
+          ...putAside(m(900), null),
+          releasedAt: '2026-09-01',
+          spentOutside: true,
+          deleted: 1,
+        },
+      ],
+      [tx({ goalId: 'umrah', amount: m(100), type: 'spend' })],
+      RATES,
+    ).umrah!
+    expect(p.setAside).toBe(m(500))
+    expect(p.outside).toBe(m(500))
+    expect(p.used).toBe(m(800))
+    expect(p.progress).toBe(m(1300))
+  })
+
   it('leaves released and deleted set-asides out', () => {
     const p = goalProgress(
       [umrah],

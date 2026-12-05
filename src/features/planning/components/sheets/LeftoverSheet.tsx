@@ -12,7 +12,8 @@ import { Dot } from '#/features/planning/components/kit/Spine'
 
 type Props = {
   report: LeftoverReport
-  payingWalletId: string
+  /** Null when money held outside paid it all: nothing can move to it. */
+  payingWalletId: string | null
   date: string
   onClose: () => void
 }
@@ -32,15 +33,19 @@ export function LeftoverSheet({
   const [busy, setBusy] = useState<LeftoverChoice | null>(null)
   const bill = inputs.bills.find((b) => b.id === report.billId)
   const currency = bill?.currency ?? wallets.base
-  const paying = wallets.byId.get(payingWalletId)?.name ?? 'the paying wallet'
+  const paying =
+    (payingWalletId && wallets.byId.get(payingWalletId)?.name) ??
+    'the paying wallet'
   const placeOf = (walletId: string | null, label: string | null) =>
     walletId
       ? (wallets.byId.get(walletId)?.name ?? 'A deleted wallet')
       : (label ?? 'Outside your wallets')
   const places = report.lines.map((l) => placeOf(l.walletId, l.externalLabel))
-  const canMove = report.lines.some(
-    (l) => l.walletId !== null && l.walletId !== payingWalletId,
-  )
+  const canMove =
+    payingWalletId !== null &&
+    report.lines.some(
+      (l) => l.walletId !== null && l.walletId !== payingWalletId,
+    )
   const total = money(report.total, currency)
 
   const choose = async (choice: LeftoverChoice) => {

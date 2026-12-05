@@ -101,6 +101,7 @@ export function previewConfirm(args: {
       releasedAt: null,
       releasedById: null,
       movedByTransferId: null,
+      spentOutside: false,
       createdAt: '',
       updatedAt: '',
       version: '',

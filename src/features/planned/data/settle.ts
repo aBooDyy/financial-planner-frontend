@@ -7,6 +7,10 @@ import type { PlannedRole } from '#/features/planned/api/types'
 import { convertMinor } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
 import type { RatesMap } from '#/lib/config/rates'
+import {
+  isSpentOutside,
+  isUsedSetAside,
+} from '#/features/setAsides/data/totals'
 import { addDaysISO, isoOf } from './dates'
 import { isPlanRowOf } from './owners'
 import type { PlanOwner } from './owners'
@@ -42,13 +46,26 @@ export const txSettlement = (t: LocalTransaction): Settlement => ({
 })
 
 /**
- * A set-aside settles its planned row while it is live, and still does once a payment released
- * it (the money was set aside, then used). One freed, moved or released by a close does not:
- * the money is no longer set aside for that row (a move's new row carries the link instead).
+ * A set-aside settles its planned row while it is live, and still does once it was used — a
+ * payment released it, or the outside money itself paid. One freed, moved or released by a
+ * close does not: the money is no longer set aside for that row (a move's new row carries the
+ * link instead).
  */
 export const settlesItsRow = (
-  a: Pick<LocalSetAside, 'releasedAt' | 'releasedById'>,
-): boolean => a.releasedAt === null || a.releasedById !== null
+  a: Pick<LocalSetAside, 'releasedAt' | 'releasedById' | 'spentOutside'>,
+): boolean => a.releasedAt === null || isUsedSetAside(a)
+
+/** The key a bill occurrence's payment row finds outside money that paid it under. */
+const outsidePaymentKey = (billId: string, occurrence: string): string =>
+  `pay:${billId}:${occurrence}`
+
+/** A bill set-aside spent outside also pays its occurrence, as a payment would. */
+const paysItsOccurrence = (
+  a: LocalSetAside,
+): a is LocalSetAside & {
+  billId: string
+  occurrence: string
+} => a.billId !== null && a.occurrence !== null && isSpentOutside(a)
 
 export const setAsideSettlement = (a: LocalSetAside): Settlement => ({
   kind: 'setAside',
@@ -77,17 +94,25 @@ export function indexSettlements(
     if (t.deleted === 0 && t.plannedId) add(t.plannedId, txSettlement(t))
   }
   for (const a of setAsides) {
-    if (a.deleted === 0 && a.plannedId && settlesItsRow(a))
-      add(a.plannedId, setAsideSettlement(a))
+    if (a.deleted !== 0) continue
+    if (a.plannedId && settlesItsRow(a)) add(a.plannedId, setAsideSettlement(a))
+    if (paysItsOccurrence(a))
+      add(outsidePaymentKey(a.billId, a.occurrence), setAsideSettlement(a))
   }
   return out
 }
 
+/** What settles the item: what points at it, and — for a bill's payment — outside money that paid it. */
 export function settlementsFor(
   item: LocalPlanned,
   index: SettlementIndex,
 ): Settlement[] {
-  return [...(index.get(item.id) ?? [])]
+  const own = index.get(item.id) ?? []
+  if (item.role !== 'payment' || !item.billId) return [...own]
+  return [
+    ...own,
+    ...(index.get(outsidePaymentKey(item.billId, item.occurrence)) ?? []),
+  ]
 }
 
 /** Σ what settles the item, in the item's currency. */

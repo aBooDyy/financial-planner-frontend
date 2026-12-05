@@ -9,7 +9,7 @@ import { requeued } from '#/db/syncFailure'
 import type { LocalPlanned, LocalSetAside, LocalTransaction } from '#/db/types'
 import { mergeRates } from '#/lib/config/rates'
 import { localPlannedToCreateWire, localPlannedToUpdateWire } from './mappers'
-import { indexSettlements, settledOf } from './settle'
+import { hasSettlements, indexSettlements, settledOf } from './settle'
 
 const now = () => new Date().toISOString()
 
@@ -96,7 +96,10 @@ export async function removePlanned(ids: ReadonlyArray<string>): Promise<void> {
   })
 }
 
-/** The live transactions and set-asides that point at any of `plannedIds`. */
+/**
+ * The live transactions and set-asides that settle any of `plannedIds`: those pointing at them,
+ * and — for a bill's payment row — the bill's set-asides whose outside money paid it.
+ */
 export async function settlementsOf(
   plannedIds: ReadonlyArray<string>,
 ): Promise<{
@@ -104,13 +107,27 @@ export async function settlementsOf(
   setAsides: LocalSetAside[]
 }> {
   const ids = [...plannedIds]
-  const [txns, setAsides] = await Promise.all([
+  const [txns, linked, rows] = await Promise.all([
     db.transactions.where('plannedId').anyOf(ids).toArray(),
     db.setAsides.where('plannedId').anyOf(ids).toArray(),
+    db.plannedTransactions.bulkGet(ids),
   ])
+  const billIds = [
+    ...new Set(
+      rows.flatMap((p) =>
+        p?.role === 'payment' && p.billId ? [p.billId] : [],
+      ),
+    ),
+  ]
+  const spentOutside =
+    billIds.length === 0
+      ? []
+      : (await db.setAsides.where('billId').anyOf(billIds).toArray()).filter(
+          (a) => a.spentOutside === true && !linked.some((l) => l.id === a.id),
+        )
   return {
     txns: txns.filter((t) => t.deleted === 0),
-    setAsides: setAsides.filter((a) => a.deleted === 0),
+    setAsides: [...linked, ...spentOutside].filter((a) => a.deleted === 0),
   }
 }
 
@@ -186,7 +203,7 @@ export async function skipDueSetAsides(
   if (rows.length === 0) return []
   const { txns, setAsides } = await settlementsOf(rows.map((p) => p.id))
   const index = indexSettlements(txns, setAsides)
-  const skip = rows.filter((p) => (index.get(p.id) ?? []).length === 0)
+  const skip = rows.filter((p) => !hasSettlements(p, index))
   for (const row of skip) await savePlanned({ ...row, status: 'skipped' })
   return skip.map((p) => p.id)
 }
@@ -207,9 +224,7 @@ export async function dropOpenPlannedAfter(
   if (rows.length === 0) return []
   const { txns, setAsides } = await settlementsOf(rows.map((p) => p.id))
   const index = indexSettlements(txns, setAsides)
-  const drop = rows
-    .filter((p) => (index.get(p.id) ?? []).length === 0)
-    .map((p) => p.id)
+  const drop = rows.filter((p) => !hasSettlements(p, index)).map((p) => p.id)
   await db.transaction('rw', db.plannedTransactions, db.outbox, async () => {
     for (const id of drop) {
       await pendingPlanned(id).delete()

@@ -52,6 +52,8 @@ export type SetAside = {
   releasedById: string | null
   /** The transfer a move rode on, stamped on both the released row and the new one. */
   movedByTransferId: string | null
+  /** An outside row released because that money itself paid for the bill or goal. */
+  spentOutside: boolean
   createdAt: string
   updatedAt: string
   version: string
@@ -76,6 +78,8 @@ export type SetAsideWire = {
   released_at: string | null
   released_by_id: string | null
   moved_by_transfer_id: string | null
+  /** Missing from servers older than the field. */
+  spent_outside?: boolean
   created_at: string
   updated_at: string
   version: string
@@ -98,6 +102,7 @@ export type CreateSetAsideWire = {
   released_at: string | null
   released_by_id: string | null
   moved_by_transfer_id: string | null
+  spent_outside: boolean
 }
 
 /** The owner (`goal_id` / `bill_id`) is fixed at create, so it is not sent. */
@@ -125,6 +130,7 @@ export const toSetAside = (w: SetAsideWire): SetAside => ({
   releasedAt: w.released_at ?? null,
   releasedById: w.released_by_id ?? null,
   movedByTransferId: w.moved_by_transfer_id ?? null,
+  spentOutside: w.spent_outside ?? false,
   createdAt: w.created_at,
   updatedAt: w.updated_at,
   version: w.version,
@@ -172,6 +178,8 @@ export type ReleaseItemWire = {
 export type ReleaseWire = {
   released_at: string
   released_by_id?: string
+  /** Outside rows only, with no `released_by_id`: that money itself paid. */
+  spent_outside?: boolean
   items: ReleaseItemWire[]
 }
 

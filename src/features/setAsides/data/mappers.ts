@@ -29,6 +29,7 @@ const setAsideBody = (
   released_at: l.releasedAt,
   released_by_id: l.releasedAt ? l.releasedById : null,
   moved_by_transfer_id: l.movedByTransferId,
+  spent_outside: l.releasedAt !== null && l.spentOutside === true,
 })
 
 export const localSetAsideToCreateWire = (

@@ -104,7 +104,7 @@ function MarkDoneSheetBody({ owner, onClose }: Props) {
         ? 'Pick where the money goes'
         : choice === 'spent' && spentFrom.block
           ? spentFrom.block
-          : choice === 'spent' && !categoryId
+          : choice === 'spent' && !categoryId && spentFrom.parts.length > 0
             ? 'Pick what it was spent on'
             : null
 
@@ -117,6 +117,7 @@ function MarkDoneSheetBody({ owner, onClose }: Props) {
           await markGoalSpent(owner.id, {
             parts: spentFrom.parts,
             categoryId: categoryId ?? undefined,
+            useOutside: spentFrom.useOutside,
           })
         else await closeGoal(owner.id, { leftover: leftover() })
       } else await closeBill(owner.id, { leftover: leftover() })
@@ -133,7 +134,7 @@ function MarkDoneSheetBody({ owner, onClose }: Props) {
           {
             value: 'spent' as const,
             title: 'I spent it',
-            sub: `It was used for ${info.name}. We record what each wallet paid.`,
+            sub: `It was used for ${info.name}. We record what each wallet (or money held outside) paid.`,
           },
         ]
       : []),

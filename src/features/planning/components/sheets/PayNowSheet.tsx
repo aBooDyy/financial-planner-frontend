@@ -22,19 +22,24 @@ import { usePlanningWallets } from '#/features/planning/hooks/usePlanningWallets
 import { toast } from '#/features/planning/stores/toast'
 import { billCycles, payChoices } from '#/features/planning/view/billCycles'
 import { money } from '#/features/planning/view/format'
-import { heldInWallet, payEffect } from '#/features/planning/view/payNow'
+import {
+  heldInWallet,
+  heldOutside,
+  payEffect,
+} from '#/features/planning/view/payNow'
 import type { LeftoverReport } from '#/features/planning/data/leftover'
 import { minorToInputValue, parseAmountToMinor } from '#/lib/currency'
 import { usePreferencesStore } from '#/stores/preferences'
 import { InfoLine } from '#/features/planning/components/kit/InfoLine'
 import { WalletPills } from '#/features/planning/components/editors/fields/WalletPills'
+import { OutsideToggle } from './OutsideToggle'
 
 type Props = {
   billId: string
   occurrence?: string
   onClose: () => void
   /** Money a settled occurrence still holds: the leftover prompt. */
-  onLeftover: (report: LeftoverReport, payingWalletId: string) => void
+  onLeftover: (report: LeftoverReport, payingWalletId: string | null) => void
 }
 
 /** How many dates Pay now offers either side of today. */
@@ -44,7 +49,8 @@ const CHOICES_BACK = 36
 /**
  * Pay now (02 anytime actions): any date not paid yet — overdue, coming up or further back — in
  * full or in part, from any wallet, on the day it really happened. A bill whose amount varies
- * asks what it came to, and whatever that is settles the date.
+ * asks what it came to, and whatever that is settles the date. Money set aside outside the
+ * wallets can pay first; only the rest leaves a wallet.
  */
 export function PayNowSheet(props: Props) {
   return usePlanningReady() ? <PayNowSheetBody {...props} /> : null
@@ -84,6 +90,7 @@ function PayNowSheetBody({ billId, occurrence, onClose, onLeftover }: Props) {
   const [walletId, setWalletId] = useState(
     bill?.walletId ?? wallets.list.at(0)?.id ?? '',
   )
+  const [useOutside, setUseOutside] = useState(false)
   const [busy, setBusy] = useState(false)
 
   if (!bill) return null
@@ -111,12 +118,29 @@ function PayNowSheetBody({ billId, occurrence, onClose, onLeftover }: Props) {
         rates: inputs.rates,
       })
     : 0
-  const [line1, line2] = payEffect({ amount, held, walletName, currency })
+  const outside = picked
+    ? heldOutside({
+        billId,
+        occurrence: picked,
+        setAsides: inputs.setAsides,
+        currency,
+        rates: inputs.rates,
+      })
+    : { amount: 0, labels: [] }
+  const fromOutside = useOutside ? Math.min(outside.amount, amount) : 0
+  const allOutside = fromOutside > 0 && fromOutside >= amount
+  const [line1, line2] = payEffect({
+    amount,
+    held,
+    outside: fromOutside,
+    walletName,
+    currency,
+  })
   const block = !picked
     ? 'Nothing is left to pay on this bill'
     : amount <= 0
       ? 'Enter how much you paid'
-      : !walletId
+      : !walletId && !allOutside
         ? 'Pick the wallet it was paid from'
         : null
 
@@ -127,11 +151,12 @@ function PayNowSheetBody({ billId, occurrence, onClose, onLeftover }: Props) {
       const result = await payBill(billId, {
         occurrence: picked,
         amount,
-        walletId,
+        walletId: walletId || undefined,
         date: paidOn,
+        useOutside: fromOutside > 0,
       })
       if (result.leftover.lines.length > 0)
-        onLeftover(result.leftover, walletId)
+        onLeftover(result.leftover, result.walletId)
       else {
         toast(`${bill.name} paid`)
         onClose()
@@ -155,7 +180,11 @@ function PayNowSheetBody({ billId, occurrence, onClose, onLeftover }: Props) {
           onCancel={onClose}
           ready={block === null}
           disabled={busy}
-          submitLabel={`Record ${money(amount, currency)} payment`}
+          submitLabel={
+            allOutside
+              ? `Pay ${money(amount, currency)} from money held outside`
+              : `Record ${money(amount, currency)} payment`
+          }
           onSubmit={() => void submit()}
         />
       }
@@ -216,15 +245,24 @@ function PayNowSheetBody({ billId, occurrence, onClose, onLeftover }: Props) {
           </div>
         </div>
       )}
-      <div>
-        <FieldLabel>Paid from</FieldLabel>
-        <WalletPills
-          label="Paid from"
-          wallets={wallets.list}
-          value={walletId}
-          onChange={setWalletId}
-        />
-      </div>
+      <OutsideToggle
+        amount={outside.amount}
+        labels={outside.labels}
+        currency={currency}
+        checked={useOutside}
+        onCheckedChange={setUseOutside}
+      />
+      {allOutside ? null : (
+        <div>
+          <FieldLabel>Paid from</FieldLabel>
+          <WalletPills
+            label="Paid from"
+            wallets={wallets.list}
+            value={walletId}
+            onChange={setWalletId}
+          />
+        </div>
+      )}
       <div>
         <FieldLabel>When did you pay it?</FieldLabel>
         <DateField

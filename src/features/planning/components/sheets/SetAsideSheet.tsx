@@ -26,6 +26,7 @@ import {
   setAsideAgain,
   takeBackSetAside,
 } from '#/features/planning/actions/setAsideEdit'
+import { takeBackOutsidePayment } from '#/features/planning/actions/paymentUndo'
 import { useMoneyFigures } from '#/features/planning/hooks/useMoneyFigures'
 import { usePlanningReady } from '#/features/planning/hooks/usePlanningReady'
 import { usePlanningWallets } from '#/features/planning/hooks/usePlanningWallets'
@@ -48,7 +49,8 @@ type Props = { id: string; onClose: () => void }
 
 /**
  * One set-aside, from its bill's or goal's history: change it, take it back (the record stays) or
- * delete it (made by mistake). Money a payment used or a move carried off is only told about.
+ * delete it (made by mistake). Outside money that paid can have that payment taken back; money a
+ * payment used or a move carried off is only told about.
  */
 export function SetAsideSheet(props: Props) {
   const ready = usePlanningReady()
@@ -130,6 +132,19 @@ function ReleasedSetAside({
                 })
               }
             />
+          ) : state.kind === 'spent' ? (
+            <DialogActions
+              onCancel={onClose}
+              cancelLabel="Close"
+              submitLabel="Take back the payment"
+              disabled={!owner || owner.closedAt !== null}
+              onSubmit={() =>
+                void takeBackOutsidePayment(row.id).then(() => {
+                  toast('Payment taken back')
+                  onClose()
+                })
+              }
+            />
           ) : payment ? (
             <DialogActions
               onCancel={onClose}
@@ -155,9 +170,11 @@ function ReleasedSetAside({
             ? payment
               ? `Used by the ${fullDate(payment.date)} payment. To change it, edit or delete that payment.`
               : 'Used by a transfer or payment. To change it, edit or delete that entry in Spending.'
-            : state.kind === 'moved'
-              ? 'Moved. The money is held somewhere else now, so this record can’t be changed.'
-              : `Taken back on ${fullDate(state.on)}. The money is free to spend.`}
+            : state.kind === 'spent'
+              ? `Paid with this money on ${fullDate(state.on)}. Taking it back sets it aside again.`
+              : state.kind === 'moved'
+                ? 'Moved. The money is held somewhere else now, so this record can’t be changed.'
+                : `Taken back on ${fullDate(state.on)}. The money is free to spend.`}
         </InfoLine>
       </ResponsiveDialog>
       <DeleteSetAside

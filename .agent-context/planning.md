@@ -269,7 +269,7 @@ first, each a Dexie write plus outbox entries; errors are `MoneyActionError` wit
 `code` (`not_found`, `closed`, `no_wallet`, `bad_amount`, `category_required`,
 `no_next_occurrence`, `bad_occurrence`, `signed_out`).
 
-- **`payBill(billId, {occurrence?, amount?, walletId?, date?, note?})`** — Pay now: any
+- **`payBill(billId, {occurrence?, amount?, walletId?, date?, note?, useOutside?})`** — Pay now: any
   occurrence not paid yet (default the first open one), in full (default) or in part, early, on
   time or late. An `occurrence` must be on the bill's schedule (`billOccurrences` from `nextDue`
   through it, so within `endsOn`; `earlierOccurrences` before it; or a row it already has), else
@@ -288,6 +288,13 @@ first, each a Dexie write plus outbox entries; errors are `MoneyActionError` wit
   files a **quiet** plan rewrite for the bill (the engine's `replanSettledOccurrence`, the one
   place that rule lives), so an early payment doesn't leave the stored plan asking for that
   occurrence's set-asides; `settleBillPayment` (the dialog / QuickAdd path) does the same.
+  **`useOutside`**: the occurrence's money held outside pays first (oldest first, the last row
+  split, released as spent outside); only the rest is the wallet payment, and a wallet is needed
+  only for that rest. Outside money covering it all writes no transaction: the payment row closes
+  on the settlement rule (`settleOutsideOnly`: `closeCovered`, `settleVaryingRow`,
+  `syncBillNextDue`) and the result has `transactionId` and `walletId` null — the leftover
+  report then has no paying wallet, so the prompt offers no *Move*. `paymentUndo.takeBackOutsidePayment`
+  undoes it.
 - **`billPaymentTarget(billId, plannedId)` + `settleBillPayment(billId, occurrence, payment)`**
   — the same path for a payment written elsewhere (the transaction dialog, QuickAdd —
   `transactions/data/billPayments.ts`): the first picks the open row to settle (the matched one,
@@ -314,10 +321,13 @@ first, each a Dexie write plus outbox entries; errors are `MoneyActionError` wit
   remembered on the goal), releasing the goal's set-asides in the paying wallet. On an open
   goal the plan is then rewritten **quietly**, as after Add money: a spend past what was held
   comes out of free money and still counts as progress, so the stored plan would go stale.
+  `useOutside` spends the goal's money held outside first (spent outside, no transaction); a
+  wallet and category are needed only for the rest. Returns null when outside money paid it all.
 - **`markGoalSpent(goalId, {parts | walletId + amount?, categoryId?, date?})`** — I spent
   it (D30): one spend per paying wallet, as `spendFromGoal` records it but with no recalc (`parts` `{walletId, amount}` in the goal's
   currency; one `walletId` without `amount` spends **what that wallet holds** for the goal),
-  then `closeGoal` with the rest freed (other wallets, money held outside). Never one spend of
+  then `closeGoal` with the rest freed (other wallets, money held outside unless `useOutside`
+  spent it all — `spendAllOutside`). Never one spend of
   everything from one wallet: that wallet's Balance would stop matching its bank. Returns the
   spends' ids. Not atomic; a failure in between leaves an open goal with payments, harmless.
 - **`moveSetAsideTo(id, toWalletId, amount?)`, `moveHeldTo(owner, fromWalletId, toWalletId, amount?)`,
@@ -648,13 +658,19 @@ Delete**). Reopen / Pause / Resume act at once with a toast; the rest open a she
 - **Pay now** (`PayNowSheet`): *Which due date?* (`payChoices`: Overdue, Coming up, Earlier),
   Full amount ↔ Different amount (a varying bill just asks *How much was it?*), Paid from, *When
   did you pay it?*, and the effect line (`view/payNow.ts`): what leaves the wallet and
-  how much the occurrence's set-asides **in that wallet** cover. Calls `payBill`; when the
-  result's `leftover` has lines it opens the **leftover prompt** in its place, else toasts.
+  how much the occurrence's set-asides **in that wallet** cover. When the occurrence holds money
+  outside, `OutsideToggle` (*Use SR 300 held outside* · the labels) lets it pay first; the effect
+  line says what outside money pays, and when it covers everything *Paid from* hides and the
+  button reads *Pay SR X from money held outside*. Calls `payBill`; when the result's `leftover`
+  has lines it opens the **leftover prompt** in its place (with the paying wallet, or none),
+  else toasts.
 - **One set-aside** (`SetAsideSheet`, `view/setAsideState.ts`, `actions/setAsideEdit.ts`): a live
   one edits amount, wallet or outside label, date, due date and note, or **Take back** (keeps the
   record) or **Delete** (a mistake, asks first). A freed one offers **Set aside again** and Delete.
   One a payment used or a move carried off is read-only, since un-releasing it would count the
-  money twice. Each write files a quiet plan rewrite, as Add money does.
+  money twice. One **spent outside** (`kind: 'spent'`) offers **Take back the payment**
+  (`takeBackOutsidePayment`). History reads it as *Paid* / *Used* (sub: its label); the bill's
+  Dates line adds *· paid with it* and counts it in the cycle's `paid`. Each write files a quiet plan rewrite, as Add money does.
 - **Moving set-asides** (`MoveSetAsideSheet`, sheet kind `move`; `FixOverSheet`; `view/moveSetAside.ts`):
   Move takes one live row (`SetAsideSheet`) or all an owner holds in a wallet (`HeldIn`; for a bill
   that spans every due date, so it can exceed the line, which shows only the next one). `FixOverSheet`
@@ -672,11 +688,13 @@ Delete**). Reopen / Pause / Resume act at once with a toast; the rest open a she
   spend?*, prefilled with what that wallet holds and reset on a wallet change; **Paid from
   several wallets** switches to `SplitRows` prefilled one row per holding wallet; *The other SR X
   set aside is freed.* — plus the category, remembered on the goal → `markGoalSpent` with the
-  parts), **Free it up**, **Move it to another bill or goal** (a picker of open ones; a
+  parts; `OutsideToggle` there marks the money held outside spent instead of freed —
+  `useOutside`), **Free it up**, **Move it to another bill or goal** (a picker of open ones; a
   bill gets its next due occurrence) → `closeGoal`. Bills: *End {name}* / *Mark {name} as paid*
   with Free / Move → `closeBill`. Nothing set aside → no question.
-- **Use it** (`UseItSheet`, D20): amount, paid from, category (asked until the goal remembers
-  one) → `spendFromGoal`.
+- **Use it** (`UseItSheet`, D20): amount, `OutsideToggle` when the goal holds money outside,
+  paid from + category (asked until the goal remembers one; hidden when outside money covers it
+  all) → `spendFromGoal`.
 - **Delete** (`DeleteItemConfirm`): the P3 confirm, with what happens to set-asides and history.
 
 ## Tests

@@ -152,7 +152,8 @@ varies), each pull, each plan-rewrite request, and day rollover.
    set-asides, read again **after** this pass's auto-pay and auto-logged pay were confirmed, so
    that pay funds the payday's lines and those bills are already out) still covers it, lines
    taken in plan priority; any other line is flagged
-   `review: true` (another wallet, not enough free money, no main paycheck). **It waits for
+   `review: true` (another wallet, not enough free money, no main paycheck, or a bill whose
+   amount varies — its figure is a guess the user corrects in the review). **It waits for
    the pay:** while the main paycheck's income row on that payday (matched by `date` or
    `occurrence`, `ctx.mainStreamId`) is still open and unconfirmed — and is not being logged
    automatically in the same pass — the payday's lines are left alone, neither set aside nor
@@ -309,7 +310,7 @@ its list, rail (`ForecastCard`, `HeadedCard`, `data/forecast.ts`, `data/headed.t
 - **`PlannedNudge`** — Activity's one line ("N waiting for you to confirm · Review →") when
   `usePlanned().dueCount > 0`; it links to `/planning/upcoming`.
 - **One-tap confirm** (`hooks/usePlannedRowActions`): `confirmPlanned(id)` when `row.oneTap`
-  (known wallet, nothing settled), else the dialog. A refused one-tap or skip (e.g.
+  (known wallet, nothing settled, not a varying bill's payment or set-aside), else the dialog. A refused one-tap or skip (e.g.
   `origin_gone` for a deleted goal's leftover set-aside) opens the dialog, which shows why and
   still offers Skip. Each action resolves true only when its own write landed (the caller's
   cue to toast). Upcoming's Needs confirming band and its *Set aside now* use it.

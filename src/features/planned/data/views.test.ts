@@ -120,6 +120,32 @@ describe('buildPlannedList', () => {
     expect(view.next[0]).toMatchObject({ tag: 'income', direction: 'in' })
   })
 
+  it('never confirms a varying bill in one tap, its set-asides included', () => {
+    const power = (id: string, role: 'payment' | 'set_aside') =>
+      planned({
+        id,
+        origin: 'bill',
+        goalId: null,
+        billId: 'power',
+        role,
+        walletId: 'w1',
+        occurrence: TODAY,
+      })
+    const list = buildPlannedList({
+      planned: [power('power-pay', 'payment'), power('power-save', 'set_aside')],
+      nodes: [MAIN],
+      index: indexSettlements([], []),
+      rates: RATES,
+      base: 'SAR',
+      today: TODAY,
+      varyingBillIds: new Set(['power']),
+    })
+    expect(list.due.map((r) => [r.id, r.oneTap])).toEqual([
+      ['power-pay', false],
+      ['power-save', false],
+    ])
+  })
+
   it('sums the next 14 days as income in and outflow out, set-asides as outflow', () => {
     expect(view.nextIn).toBe(m(12000))
     expect(view.nextOut).toBe(m(1500))

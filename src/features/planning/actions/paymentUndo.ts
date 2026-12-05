@@ -1,13 +1,19 @@
 /**
- * Taking a payment back — deleted, unlinked from its bill or goal, or edited — undoes what it
- * did to the plan (03 §5 in reverse): what it released is set aside again, and a bill's
- * `nextDue` steps back to an occurrence the payment no longer settles.
+ * Taking a payment back — deleted, unlinked from its bill or goal, or edited, or a payment made
+ * with outside money — undoes what it did to the plan (03 §5 in reverse): what it released is
+ * set aside again, and a bill's `nextDue` steps back to an occurrence the payment no longer
+ * settles.
  */
 import { db } from '#/db/db'
 import type { LocalSetAside } from '#/db/types'
 import { setBillNextDue } from '#/features/bills/data/mutations'
 import { settleVaryingRow } from '#/features/planned/data/mutations'
+import { reopenUnderSettled } from '#/features/planned/data/rows'
+import { billOwner, goalOwner } from '#/features/planned/data/owners'
+import { requestPlanRecalc } from '#/features/planned/data/recalcRequests'
 import { unreleaseSetAside } from '#/features/setAsides/data/mutations'
+import { isSpentOutside } from '#/features/setAsides/data/totals'
+import { MoneyActionError } from './errors'
 
 /** Whether the row's bill or goal can still hold money: open, not deleted. */
 async function ownerIsOpen(row: LocalSetAside): Promise<boolean> {
@@ -72,4 +78,44 @@ export async function stepNextDueBack(
     if (bill && bill.deleted === 0 && row.occurrence < bill.nextDue)
       await setBillNextDue(bill.id, row.occurrence)
   }
+}
+
+/** The planned payment row of a bill occurrence, when there is one. */
+async function paymentRowId(
+  billId: string,
+  occurrence: string,
+): Promise<string | null> {
+  const rows = await db.plannedTransactions
+    .where('billId')
+    .equals(billId)
+    .toArray()
+  return (
+    rows.find(
+      (p) =>
+        p.deleted === 0 && p.role === 'payment' && p.occurrence === occurrence,
+    )?.id ?? null
+  )
+}
+
+/**
+ * Take back a payment made with money held outside: the set-aside is live again, and a bill's
+ * occurrence opens again (`nextDue` stepping back to it) once nothing else pays it.
+ */
+export async function takeBackOutsidePayment(id: string): Promise<void> {
+  const row = await db.setAsides.get(id)
+  if (!row || row.deleted !== 0 || !isSpentOutside(row))
+    throw new MoneyActionError('not_found')
+  if (!(await ownerIsOpen(row))) throw new MoneyActionError('closed')
+  await unreleaseSetAside(id)
+  if (row.billId && row.occurrence) {
+    const plannedId = await paymentRowId(row.billId, row.occurrence)
+    await reopenUnderSettled([plannedId])
+    await stepNextDueBack([plannedId])
+  }
+  const owner = row.goalId
+    ? goalOwner(row.goalId)
+    : row.billId
+      ? billOwner(row.billId)
+      : null
+  if (owner) requestPlanRecalc(owner, { quiet: true })
 }

@@ -7,6 +7,7 @@
  * arrival freed since; the wallets tell them apart. Pure.
  */
 import type { LocalSetAside } from '#/db/types'
+import { isUsedSetAside } from '#/features/setAsides/data/totals'
 
 type Row = Pick<
   LocalSetAside,
@@ -18,6 +19,7 @@ type Row = Pick<
   | 'createdAt'
   | 'releasedAt'
   | 'releasedById'
+  | 'spentOutside'
   | 'movedByTransferId'
 >
 
@@ -30,9 +32,8 @@ export type SetAsideMoves = {
   arrivals: Map<string, string[]>
 }
 
-/** Released by no transaction: freed, closed, moved — never live, never paid. */
-const releasedFree = (a: Row) =>
-  a.releasedAt !== null && a.releasedById === null
+/** Released without being used: freed, closed, moved — never live, never paid. */
+const releasedFree = (a: Row) => a.releasedAt !== null && !isUsedSetAside(a)
 
 const dayOf = (iso: string) => iso.slice(0, 10)
 

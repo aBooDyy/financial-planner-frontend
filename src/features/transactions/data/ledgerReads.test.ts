@@ -250,6 +250,7 @@ const allocation = (date: string, walletId: string | null): LocalSetAside => ({
   releasedAt: null,
   releasedById: null,
   movedByTransferId: null,
+  spentOutside: false,
   ...meta,
 })
 const ALLOCATIONS = [

@@ -60,7 +60,8 @@ Local row + outbox entry in one Dexie transaction (`db/enqueue.ts`), then `sched
 ## Derivations
 
 - **Progress (`data/progress.ts`)**: `goalProgress(goals, setAsides, txns, rates)` → per goal
-  `setAside` (Σ **live** set-asides, goal currency), `used` (Σ spends with its `goalId`),
+  `setAside` (Σ **live** set-asides, goal currency), `used` (Σ spends with its `goalId` + Σ
+  set-asides spent outside),
   `progress = setAside + used`, `byWallet`, `outside`. Release is explicit, so nothing here
   re-derives what a payment consumed (the old consume-on-payment rule is gone).
 - **Funding**: goals are funded by the planning engine alongside bills

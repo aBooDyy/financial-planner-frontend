@@ -62,6 +62,52 @@ describe('settledOf / remainderOf', () => {
   })
 })
 
+describe('outside money that paid a bill', () => {
+  const spent = (over: Parameters<typeof setAside>[0] = {}) =>
+    setAside({
+      goalId: null,
+      billId: 'rent',
+      occurrence: '2026-10-05',
+      source: 'outside',
+      walletId: null,
+      externalLabel: 'Cash at home',
+      amount: m(300),
+      plannedId: 'sa1',
+      releasedAt: '2026-10-05',
+      spentOutside: true,
+      ...over,
+    })
+  const payment = planned({
+    id: 'pay1',
+    origin: 'bill',
+    role: 'payment',
+    goalId: null,
+    billId: 'rent',
+    occurrence: '2026-10-05',
+    amount: m(500),
+  })
+
+  it('settles its occurrence’s payment row and still settles its own set-aside row', () => {
+    const index = indexSettlements([], [spent()])
+    expect(settledOf(payment, index, RATES)).toBe(m(300))
+    expect(remainderOf(payment, index, RATES)).toBe(m(200))
+    const own = planned({ id: 'sa1', role: 'set_aside', amount: m(300) })
+    expect(settledOf(own, index, RATES)).toBe(m(300))
+  })
+
+  it('pays nothing for another occurrence, a live row or a freed one', () => {
+    const index = indexSettlements(
+      [],
+      [
+        spent({ occurrence: '2026-11-05' }),
+        spent({ releasedAt: null, spentOutside: false }),
+        spent({ spentOutside: false }),
+      ],
+    )
+    expect(settledOf(payment, index, RATES)).toBe(0)
+  })
+})
+
 describe('isDue / dueList', () => {
   it('is due when open and dated today or earlier, oldest first', () => {
     const items = [

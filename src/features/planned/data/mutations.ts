@@ -77,7 +77,8 @@ async function openItem(id: string): Promise<LocalPlanned> {
   return item
 }
 
-async function settledNow(item: LocalPlanned): Promise<number> {
+/** Σ what settles the item right now, in its currency. */
+export async function settledNow(item: LocalPlanned): Promise<number> {
   const { txns, setAsides } = await settlementsOf([item.id])
   return settledOf(
     item,

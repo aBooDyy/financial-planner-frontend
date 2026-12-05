@@ -98,6 +98,7 @@ export async function createSetAside(
     releasedAt: null,
     releasedById: null,
     movedByTransferId: null,
+    spentOutside: false,
     createdAt: ts,
     updatedAt: ts,
     // Placeholder until the first sync returns the server's sha256 version.
@@ -163,6 +164,7 @@ export async function unreleaseSetAside(id: string): Promise<void> {
     ...existing,
     releasedAt: null,
     releasedById: null,
+    spentOutside: false,
     updatedAt: now(),
     dirty: 1,
   }

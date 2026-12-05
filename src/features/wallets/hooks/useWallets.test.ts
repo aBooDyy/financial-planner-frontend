@@ -113,6 +113,7 @@ const SET_ASIDE: LocalSetAside = {
   releasedAt: null,
   releasedById: null,
   movedByTransferId: null,
+  spentOutside: false,
   ...meta,
 }
 

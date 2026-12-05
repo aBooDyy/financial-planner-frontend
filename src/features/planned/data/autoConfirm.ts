@@ -8,8 +8,8 @@
  *   has arrived: while the main paycheck's income row for the day is open and unconfirmed (and
  *   not being logged automatically in this same pass) the line waits, untouched. Every other
  *   due set-aside — another wallet (the money must really move), not enough free money, a
- *   payday whose pay was skipped, or no deposit wallet at all — is flagged for the payday
- *   review instead.
+ *   payday whose pay was skipped, a bill whose amount varies (its figure is only a guess), or
+ *   no deposit wallet at all — is flagged for the payday review instead.
  *
  * Only open rows nothing settles yet are considered, and never a pinned set-aside: dismissing
  * the review ("Not now") pins it, so it is never picked up again. A closed bill or a closed or
@@ -181,7 +181,8 @@ export function autoSetAsides(
       !walletId ||
       !currency ||
       walletId !== ctx.depositWalletId ||
-      ctx.skippedPaydays.has(p.date)
+      ctx.skippedPaydays.has(p.date) ||
+      ctx.bills.get(p.billId ?? '')?.amountVaries
     ) {
       plan.review.push(p.id)
       continue

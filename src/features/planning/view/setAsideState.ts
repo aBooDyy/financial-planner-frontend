@@ -1,6 +1,7 @@
 /**
  * Where one set-aside stands, and so what can still be done to it: a live one can be changed, one
- * freed can be set aside again, and one a payment used or a move carried off is history. Pure.
+ * freed can be set aside again, one spent outside can be taken back, and one a payment used or a
+ * move carried off is history. Pure.
  */
 import type { LocalSetAside } from '#/db/types'
 import { setAsideMoves } from './setAsideMoves'
@@ -8,6 +9,8 @@ import { setAsideMoves } from './setAsideMoves'
 export type SetAsideState =
   | { kind: 'live' }
   | { kind: 'used'; byId: string }
+  /** Outside money that itself paid for the bill or goal. */
+  | { kind: 'spent'; on: string }
   | { kind: 'moved' }
   | { kind: 'freed'; on: string }
 
@@ -37,6 +40,7 @@ export function setAsideStateOf(
 ): SetAsideState {
   if (row.releasedAt === null) return { kind: 'live' }
   if (row.releasedById) return { kind: 'used', byId: row.releasedById }
+  if (row.spentOutside) return { kind: 'spent', on: dayOf(row.releasedAt) }
   const moved =
     setAsideMoves(rows).movedTo.has(row.id) || carriedOffTo(row, rows)
   return moved

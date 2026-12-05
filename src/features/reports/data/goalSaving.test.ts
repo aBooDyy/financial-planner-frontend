@@ -28,6 +28,21 @@ describe('goalSavingRows', () => {
     expect(rows.map((a) => a.id).sort()).toEqual(['a', 'b'])
   })
 
+  it('counts outside money that was spent on the goal', () => {
+    const rows = goalSavingRows([
+      setAside({
+        id: 'c',
+        goalId: 'g',
+        source: 'outside',
+        walletId: null,
+        externalLabel: 'Cash',
+        releasedAt: '2026-10-01',
+        spentOutside: true,
+      }),
+    ])
+    expect(rows.map((a) => a.id)).toEqual(['c'])
+  })
+
   it('leaves out money freed, bills and deleted rows', () => {
     expect(
       goalSavingRows([

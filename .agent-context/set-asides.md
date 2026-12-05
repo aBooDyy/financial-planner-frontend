@@ -26,11 +26,19 @@ goal allocations and serves bills and goals alike (working docs:
   checks it is a UUID, and nothing looks a transfer up from it. Stamped on both rows of the move
   (the source as it is released, the new row from its creation), and kept by every other release
   — a payment, a free, a close, a move with no id — exactly as the server keeps it.
+- `spentOutside` (wire `spent_outside`, missing = false): an **outside** row released because
+  that money itself paid for the bill or goal — no transaction, `releasedById` null. Only a
+  release batch sets it (`spent_outside: true`); every other release, a split's remainder and
+  an un-release send false. `isSpentOutside` / `isUsedSetAside` (`data/totals.ts`; used = by a
+  payment or spent outside).
 - `plannedId` = the planned SET_ASIDE row it settles. It settles it while **live**, and still
-  does once a **payment** released it (`releasedById` — the money was set aside, then used). One
+  does once it was **used** — a payment released it (`releasedById`) or it was spent outside. One
   freed, moved or released by a close does not (`settlesItsRow` in `planned/data/settle.ts`): the
   money is no longer set aside for that row — a same-owner move's new row carries the link
-  instead, so the row is never counted twice.
+  instead, so the row is never counted twice. A bill row **spent outside also pays its
+  occurrence**: `indexSettlements` files it under `pay:<billId>:<occurrence>` too, and
+  `settlementsFor` adds those to that occurrence's PAYMENT row (`rows.settlementsOf` reads them
+  as well), so every settled / remainder / close / varying-amount rule treats it as a payment.
 
 ## Sync — `data/sync.ts`
 
@@ -44,7 +52,7 @@ never an edit, so `rebaseSetAside` takes `released_at`, `released_by_id` and
 another device paid or freed. Every stored server copy keeps its update body on the row as
 `synced` (`fromServer` → `withSynced`, the bills/goals base); when that base, at the row's
 version, was released and the row is live here, the row was un-released on this device
-(`unreleasedHere`) and its release fields are sent as they are. A row with no base at its version
+(`unreleasedHere`) and its release fields are sent as they are. `spent_outside` is a release field like the others. A row with no base at its version
 (none stored yet — the next pull adds it) keeps the old rule. A PATCH refused with
 `422 planning.set_aside.owner_closed` (the bill or goal closed elsewhere, so the money can't be
 live) settles on the server's row (`resyncSetAsides`).
@@ -57,7 +65,7 @@ live) settles on the server's row (`resyncSetAsides`).
 - `updateSetAside(id, patch)` — source/wallet/label normalised, re-derives the old and new
   planned rows' status.
 - `unreleaseSetAside(id)` — takes a release back on the same row (`releasedAt`,
-  `releasedById` cleared; `movedByTransferId` kept), queued as a plain full PATCH — after any
+  `releasedById`, `spentOutside` cleared; `movedByTransferId` kept), queued as a plain full PATCH — after any
   batch still queued for the row, like an edit. The server refuses it on a closed owner
   (`owner_closed`).
 - `deleteSetAside(id)` — for a record made by mistake (releasing is how money stops being set
@@ -71,10 +79,13 @@ live) settles on the server's row (`resyncSetAsides`).
 is applied here at once and queued as **one** batch entry (`op: 'release' | 'move'`) the server
 applies all-or-nothing (`POST /set-asides/release`, `/move`).
 
-- `releaseSetAsides(parts, {releasedAt?, releasedById?})` — `parts` are `{id, amount?}`; an
-  `amount` below the row's **splits** it: the row is released with its amount cut to the part,
-  and the rest is written as a new **live** row (same owner, occurrence, wallet/label, planned
-  link, note, position, date) under a `remainder_id` minted here. Whole otherwise.
+- `releaseSetAsides(parts, {releasedAt?, releasedById?, spentOutside?})` — `parts` are
+  `{id, amount?}`; an `amount` below the row's **splits** it: the row is released with its
+  amount cut to the part, and the rest is written as a new **live** row (same owner, occurrence,
+  wallet/label, planned link, note, position, date; never spent) under a `remainder_id` minted
+  here. Whole otherwise. `spentOutside` (outside rows, no `releasedById`) sends
+  `spent_outside: true`; the server refuses a misuse with `422
+  planning.set_aside.spent_outside_invalid`.
 - `moveSetAsides(parts, {date?, transferId?})` — each part also names `to: {walletId?, owner?}`.
   The source is released on `date` (and split as above); a new row (`new_id` minted here) holds
   the moved amount for the target: another wallet (it becomes a wallet set-aside), and/or
@@ -139,6 +150,16 @@ paid, the last row split. `heldInWallet` and `releasesForPayment` (pure) pick th
 payment and goal payment it writes. Set-asides in other wallets stay live until the user
 decides (`planning/data/leftover.leftoverFor`).
 
+**Paying with money held outside**, when the user asks (Pay now, Use it, I spent it):
+`heldOutside` / `outsideForPayment` (pure) pick the owner's live outside rows oldest first, up to
+the amount, the last split; `outsideCovers` says how much they would cover (checked before
+anything is written), `releaseOutsideForPayment` releases them as one batch with `spentOutside`,
+and `spendAllOutside` releases all of them ("I spent it"). No transaction is written for that
+part. **Taking it back** is `planning/actions/paymentUndo.takeBackOutsidePayment` (the
+SetAsideSheet's *Take back the payment*): un-release, then for a bill re-derive the occurrence's
+payment row (`reopenUnderSettled`) and step `nextDue` back (`stepNextDueBack`); quiet plan
+rewrite.
+
 `createSetAside` takes an optional `id` in the draft: an id already held writes nothing, so a
 retried auto-confirm never sets aside twice.
 
@@ -160,7 +181,8 @@ bill or goal closed or went, or whose wallet is archived or gone, are skipped an
   "goal money" read it.
 - `setAsideFor(ownerId, setAsides, currency, rates)` — Σ one owner's live set-asides.
 
-Goal progress (`goals/data/progress.ts`) = live set-asides + spending from the goal.
+Goal progress (`goals/data/progress.ts`) = live set-asides + spending from the goal + set-asides
+spent outside. Reports' goal saving counts a spent-outside row like a payment-used one.
 
 ## Elsewhere
 

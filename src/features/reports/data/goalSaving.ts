@@ -1,15 +1,16 @@
 import type { LocalSetAside } from '#/db/types'
+import { isUsedSetAside } from '#/features/setAsides/data/totals'
 import { setAsideMoves } from '#/features/planning/view/setAsideMoves'
 import type { SetAsideMoves } from '#/features/planning/view/setAsideMoves'
 
-/** How much of a row's money ended up still held or used by a payment, from 0 to 1. */
+/** How much of a row's money ended up still held or used (paid with), from 0 to 1. */
 function shareKept(
   row: LocalSetAside,
   byId: ReadonlyMap<string, LocalSetAside>,
   moves: SetAsideMoves,
   seen: ReadonlySet<string> = new Set(),
 ): number {
-  if (row.releasedAt === null || row.releasedById !== null) return 1
+  if (row.releasedAt === null || isUsedSetAside(row)) return 1
   if (seen.has(row.id)) return 0
   const arrivals = (moves.arrivals.get(row.id) ?? [])
     .map((id) => byId.get(id))

@@ -218,6 +218,7 @@ export const setAside = (over: Partial<LocalSetAside> = {}): LocalSetAside => ({
   releasedAt: null,
   releasedById: null,
   movedByTransferId: null,
+  spentOutside: false,
   createdAt: '',
   updatedAt: '',
   version: '',

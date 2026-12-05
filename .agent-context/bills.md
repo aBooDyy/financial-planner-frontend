@@ -27,8 +27,9 @@ editors and lists.
 it as "≈SR 400". A payment of **any** amount settles the occurrence: `settleVaryingRow`
 (`planned/data/mutations.ts`) gives the row the paid amount, pins it and marks it done, and when
 nothing pays it any more puts it back on the estimate, open and unpinned. Every payment path runs
-it: `confirmPlanned`, `settleBillPayment`, `stepNextDueBack`. Its rows never confirm in one tap
-(`varyingBillIds`), so the real amount is asked for; auto-pay logs the estimate, to be corrected
+it: `confirmPlanned`, `settleBillPayment`, `stepNextDueBack`. Its rows — payments and set-asides alike — never confirm in one tap
+(`varyingBillIds`), so the real amount is asked for, and Automatic payday mode sends its
+set-asides to the payday review instead of making them; auto-pay logs the estimate, to be corrected
 on the transaction. A wire without the field reads false; **deploy the backend first**, because
 older servers ignore `amount_varies` and a full pull would turn it off.
 
@@ -86,7 +87,9 @@ own outbox entry (`op: 'close' | 'reopen'`), which the server applies atomically
   the planner). A one-off keeps its date, and its payment row — skipped by the planner when the
   bill closed — opens again unless something settles it.
 - **Pay now / Add money** are the planning slice's money actions (`planning/actions/payBill`,
-  `addMoney` — [planning.md](planning.md#money-actions--actions)). A payment recorded from the
+  `addMoney` — [planning.md](planning.md#money-actions--actions)); Pay now can use money held
+  outside first (spent-outside set-asides settle the occurrence with no transaction —
+  [set-asides.md](set-asides.md#payments-release-them--datapaymentts)). A payment recorded from the
   transaction dialog or QuickAdd takes Pay now's path too (release in the paying wallet,
   `nextDue`, leftover prompt — [transactions.md](transactions.md)).
 - **Pushing an action** goes through `db/itemAction.ts` (`pushItemAction`): the payload holds no
