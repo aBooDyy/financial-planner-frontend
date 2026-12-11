@@ -203,8 +203,9 @@ bill's **first open occurrence** (bill currency): `state` — first match of
 `not_set_aside` (no payday before it is due) · `short` (`shortBy`: the funded plan can't cover
 it by then) · `behind` (`behindBy`: planned set-asides for this occurrence — rows dated after
 the previous occurrence — came due and were not made) · `saving_up` (with `coveredOn`, the
-payday the plan finishes it). Plus `setAside`, `cycle` (`each_paycheck` when one payday covers
-an occurrence, else `save_up`), `perPaycheck` / `requiredPerPaycheck` (the next payday's
+payday the plan finishes it). Plus `setAside`, `cycle` (a repeating bill: `each_paycheck` when it
+comes at least as often as payday, else `save_up` — never from its current window, which can be one
+payday for an annual bill due soon; a one-off: `each_paycheck` when one payday covers it), `perPaycheck` / `requiredPerPaycheck` (the next payday's
 funded / unlimited set-aside), `heldIn` (per wallet / outside) and `next` (three open
 occurrences with what each holds).
 

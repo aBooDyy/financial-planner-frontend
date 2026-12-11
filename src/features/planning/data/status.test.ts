@@ -75,6 +75,16 @@ describe('bill status', () => {
     ])
   })
 
+  it('a yearly bill due within one pay period still saves up', () => {
+    const soon = bill({
+      id: 'ins',
+      amount: m(1200),
+      frequency: 'annual',
+      nextDue: '2026-11-01',
+    })
+    expect(billStatus(soon)).toMatchObject({ cycle: 'save_up' })
+  })
+
   it('a bill due before the next payday is not set aside yet', () => {
     expect(
       billStatus(bill({ id: 'phone', amount: m(150), nextDue: '2026-10-12' })),

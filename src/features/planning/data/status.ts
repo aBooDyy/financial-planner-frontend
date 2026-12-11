@@ -170,13 +170,16 @@ export function cycleOf(
   track: TrackPlan | undefined,
   funding: FundingPlan,
 ): BillStatus['cycle'] {
+  // A repeating bill keeps one cycle: its next window can be a single payday even when it
+  // saves up over months, so the window alone only decides for a one-off.
+  if (bill.frequency !== null)
+    return frequencyMetaOf(bill, 'monthly').perYear >=
+      funding.calendar.perYear - 1e-9
+      ? 'each_paycheck'
+      : 'save_up'
   if (track && track.end >= 0)
     return track.end - track.start < 1 ? 'each_paycheck' : 'save_up'
-  if (bill.frequency === null) return 'each_paycheck'
-  return frequencyMetaOf(bill, 'monthly').perYear >=
-    funding.calendar.perYear - 1e-9
-    ? 'each_paycheck'
-    : 'save_up'
+  return 'each_paycheck'
 }
 
 /** What a payment row has had paid on it so far, in its own currency. */
