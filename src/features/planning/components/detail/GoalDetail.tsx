@@ -3,6 +3,7 @@ import { useCategoryCatalog } from '#/features/categories/hooks/useCategoryCatal
 import { goalOwner } from '#/features/planned/data/owners'
 import { useGoalPlan } from '#/features/planned/hooks/useGoalPlan'
 import { usePlannedData } from '#/features/planned/hooks/usePlannedData'
+import { roundedSchedule, tracksOf } from '#/features/planning/data/funding'
 import type { GoalStatus } from '#/features/planning/data/status'
 import { useComingSetAsides } from '#/features/planning/hooks/useComingSetAsides'
 import { useItemActions } from '#/features/planning/hooks/useItemActions'
@@ -13,6 +14,7 @@ import { money, monthYear, perPeriod } from '#/features/planning/view/format'
 import { historyOf } from '#/features/planning/view/history'
 import { goalChip } from '#/features/planning/view/itemCopy'
 import { goalPlanText } from '#/features/planning/view/planText'
+import { goalSavingView } from '#/features/planning/view/savingView'
 import { DetailFrame } from './DetailFrame'
 import {
   ComingSetAsides,
@@ -24,6 +26,7 @@ import {
 } from './DetailParts'
 import type { DetailAction } from './DetailParts'
 import { PlanBox } from './PlanBox'
+import { SavingHero } from './SavingHero'
 
 type Tab = 'history' | 'plan'
 
@@ -40,7 +43,7 @@ export function GoalDetail({
   goalId: string
   onClose: () => void
 }) {
-  const { inputs } = usePlannedData()
+  const { inputs, state } = usePlannedData()
   const planning = usePlanning()
   const wallets = usePlanningWallets()
   const catalog = useCategoryCatalog()
@@ -76,10 +79,40 @@ export function GoalDetail({
     [goal, inputs, wallets, catalog],
   )
 
+  const plannedAhead = useMemo(() => {
+    const track = tracksOf(state.funding, 'goal', goalId).at(0)
+    if (!track || !goal) return 0
+    return roundedSchedule(track.funded).reduce(
+      (sum, amount, k) =>
+        !goal.dueDate || state.funding.slots[k].date <= goal.dueDate
+          ? sum + amount
+          : sum,
+      0,
+    )
+  }, [state.funding, goalId, goal])
+
   if (!goal || !status) return null
   const c = goal.currency
   const closed = goal.closedAt !== null
   const paused = goal.pausedAt !== null
+
+  const paceNote = paused
+    ? 'Paused'
+    : closed
+      ? 'Done'
+      : status.perPaycheck > 0
+        ? `Setting aside ${money(status.perPaycheck, c)} ${perPeriod(planning.calendar)}.`
+        : null
+  const saving =
+    status.target > 0 && !closed
+      ? goalSavingView(
+          status,
+          plannedAhead,
+          paused ? null : (plan.view?.behind.behind ?? null),
+          goal.dueDate,
+          c,
+        )
+      : null
 
   const buttons: DetailAction[] = closed
     ? [
@@ -123,31 +156,47 @@ export function GoalDetail({
       menu={actions.goalMenu(goal)}
       onClose={onClose}
     >
-      <DetailHero
-        label="Saved so far"
-        value={
-          status.target > 0
-            ? `${money(status.progress, c)} of ${money(status.target, c)}`
-            : money(status.progress, c)
-        }
-        progress={
-          status.target > 0
-            ? { value: status.progress, max: status.target, color: goal.color }
-            : undefined
-        }
-        note={
-          paused
-            ? 'Paused'
-            : closed
-              ? 'Done'
-              : status.perPaycheck > 0
-                ? `${money(status.perPaycheck, c)} ${perPeriod(planning.calendar)}`
-                : status.used > 0
-                  ? `${money(status.used, c)} used so far`
-                  : 'Nothing planned this paycheck'
-        }
-        chip={goalChip(status, c)}
-      />
+      {saving ? (
+        <SavingHero
+          title={saving.title}
+          when={goal.dueDate ? `by ${monthYear(goal.dueDate)}` : null}
+          figure={saving.figure}
+          fill={saving.fill}
+          color={goal.color}
+          chips={[goalChip(status, c), ...(saving.pace ? [saving.pace] : [])]}
+          lines={[...(paceNote ? [paceNote] : []), ...saving.lines]}
+        />
+      ) : (
+        <DetailHero
+          label="Saved so far"
+          value={
+            status.target > 0
+              ? `${money(status.progress, c)} of ${money(status.target, c)}`
+              : money(status.progress, c)
+          }
+          progress={
+            status.target > 0
+              ? {
+                  value: status.progress,
+                  max: status.target,
+                  color: goal.color,
+                }
+              : undefined
+          }
+          note={
+            paused
+              ? 'Paused'
+              : closed
+                ? 'Done'
+                : status.perPaycheck > 0
+                  ? `${money(status.perPaycheck, c)} ${perPeriod(planning.calendar)}`
+                  : status.used > 0
+                    ? `${money(status.used, c)} used so far`
+                    : 'Nothing planned this paycheck'
+          }
+          chip={goalChip(status, c)}
+        />
+      )}
       <DetailActions actions={buttons} />
       <DetailTabs options={TABS} value={tab} onChange={setTab} />
       {tab === 'history' ? (

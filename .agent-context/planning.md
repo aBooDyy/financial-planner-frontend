@@ -616,8 +616,22 @@ closes, the design's width rather than the kit's 330; the design's square edge p
 down); a bottom sheet on mobile. A section tab's click closes it (not the section change itself, so Overview can switch
 to Bills and open a bill in one go). Header (both): colour dot, name, "Semi-annual · Insurance · Must pay" / "Must have goal · by Jun 2027", the ⋯ menu.
 
-- `DetailHero`: *Set aside so far* (a bill saved up for, blue bar) / *Next payment* (covered
-  each paycheck) / *Saved so far* (goal, its own colour), a note and the chip.
+- Hero. A bill saved up for: one `SavingHero` per `occurrenceSavings` entry
+  (`data/occurrenceSaving.ts`, bill currency) — *"This payment · Mar 1, 2027"* + *Due in N days*,
+  then *"Next payment · Mar 1, 2028"* (compact, chip *Saving early*) only once money goes toward it
+  (something set aside for it, or a set-aside planned before the first date), so it is always
+  clear which date money is for. Each: *"SR 800 of SR 1,200"*, a bar of set aside | planned before
+  the due date (the funding track) | not covered (danger), a tick where the stored plan expected
+  it today (`expected` = Σ stored set-aside rows of this cycle dated ≤ today, capped at the bill;
+  current date only), a legend, and a chip from `view/savingView.ts`: *Fully set aside* · *SR X
+  short* · *SR X ahead* / *On track* / *SR X behind* (against `expected`, within one whole unit is
+  on track) — plus lines *"SR 1,000 still to set aside before Mar 1, 2027."*, *"Next SR 333 on Dec
+  25, then a month until Feb 25."*, *"The plan had SR 480 set aside by today."*. A goal with a
+  target (open): `SavingHero` *Saved so far* in its colour via `goalSavingView` — planned = its
+  track's funding through its date, expected = progress + the stored plan's `behind`, chips
+  `goalChip` + *SR X ahead of / behind plan*, lines pace · to go · finish / slips. Otherwise
+  `DetailHero`: *Next payment* (covered each paycheck) / *Saved so far* (goal without a target),
+  a note and the chip.
 - `DetailActions`: bill **Pay now** · Add money · Edit; goal **Add money** · Use it · Edit;
   closed **Reopen** · Edit (Mark as done / End this bill / Pause live in the ⋯ menu).
 - `DetailTabs`, below the buttons, shows one view at a time. Bill: **Dates** (default) ·
@@ -630,7 +644,9 @@ to Bills and open a bill in one go). Header (both): colour dot, name, "Semi-annu
   **Undo skip**. A varying bill offers its recent average as the estimate
   (`estimateSuggestion`: two or more paid cycles, 5 % or more off).
 - **Plan** holds `HeldIn` + `PlanBox` + `ComingSetAsides` (open planned set-asides; each opens the
-  confirm dialog, which sets aside, moves or skips).
+  confirm dialog, which sets aside, moves or skips; a bill's rows say *"for the Mar 1, 2028
+  payment"* — `occurrenceForSetAside`: the track the funding plan funds on that payday, else the
+  first open date on or after it).
 - `HeldIn` (`BillStatus.heldIn` / `GoalStatus.heldIn`), `PlanBox` (`view/planText.ts`: one
   sentence per shape, *SR X behind / ahead of plan*, and — when `useBillPlan` / `useGoalPlan`
   says the stored plan is off — `planDrift`: *"Your plan says SR 500 a paycheck; today it works

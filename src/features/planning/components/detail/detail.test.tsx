@@ -170,7 +170,9 @@ describe('BillDetail', () => {
       name: 'Car insurance',
     })
     expect(within(panel).getByText('SR 800 of SR 2,400')).toBeTruthy()
-    expect(within(panel).getByText('Set aside so far')).toBeTruthy()
+    expect(
+      within(panel).getByRole('region', { name: 'This payment · Mar 1, 2027' }),
+    ).toBeTruthy()
     expect(within(panel).getByText('Mar 1, 2027')).toBeTruthy()
     expect(within(panel).getByText('Sep 1, 2027')).toBeTruthy()
 

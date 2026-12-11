@@ -189,7 +189,13 @@ export function ComingSetAsides({
   currency,
   today,
 }: {
-  rows: ReadonlyArray<{ id: string; date: string; amount: number }>
+  /** `toward`: the due date a bill's set-aside goes toward. */
+  rows: ReadonlyArray<{
+    id: string
+    date: string
+    amount: number
+    toward?: string | null
+  }>
   currency: string
   today: string
 }) {
@@ -210,6 +216,11 @@ export function ComingSetAsides({
             >
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{cycleDate(r.date, today)}</span>
+                {r.toward ? (
+                  <span className="truncate text-[12px] text-fp-text-3">
+                    for the {cycleDate(r.toward, today)} payment
+                  </span>
+                ) : null}
                 {r.date <= today ? (
                   <StatusChip tone="warn">Waiting</StatusChip>
                 ) : null}

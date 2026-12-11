@@ -3,6 +3,11 @@ import { useCategoryCatalog } from '#/features/categories/hooks/useCategoryCatal
 import { billOwner } from '#/features/planned/data/owners'
 import { useBillPlan } from '#/features/planned/hooks/useBillPlan'
 import { usePlannedData } from '#/features/planned/hooks/usePlannedData'
+import {
+  occurrenceForSetAside,
+  occurrenceSavings,
+} from '#/features/planning/data/occurrenceSaving'
+import { paymentRowsOf } from '#/features/planning/data/occurrences'
 import type { BillStatus } from '#/features/planning/data/status'
 import { useComingSetAsides } from '#/features/planning/hooks/useComingSetAsides'
 import { useItemActions } from '#/features/planning/hooks/useItemActions'
@@ -15,6 +20,7 @@ import { historyOf } from '#/features/planning/view/history'
 import { billChip } from '#/features/planning/view/itemCopy'
 import { billPlanText } from '#/features/planning/view/planText'
 import { repeatLabel } from '#/features/planning/view/repeat'
+import { occurrenceSavingView } from '#/features/planning/view/savingView'
 import { BillDates } from './BillDates'
 import { DetailFrame } from './DetailFrame'
 import {
@@ -27,6 +33,7 @@ import {
 } from './DetailParts'
 import type { DetailAction } from './DetailParts'
 import { PlanBox } from './PlanBox'
+import { SavingHero } from './SavingHero'
 
 type Tab = 'dates' | 'history' | 'plan'
 
@@ -44,7 +51,7 @@ export function BillDetail({
   billId: string
   onClose: () => void
 }) {
-  const { inputs } = usePlannedData()
+  const { inputs, state, today } = usePlannedData()
   const planning = usePlanning()
   const wallets = usePlanningWallets()
   const catalog = useCategoryCatalog()
@@ -53,8 +60,20 @@ export function BillDetail({
   const plan = useBillPlan(billId)
   const [tab, setTab] = useState<Tab>('dates')
   const owner = useMemo(() => billOwner(billId), [billId])
-  const coming = useComingSetAsides(owner)
+  const comingRows = useComingSetAsides(owner)
   const bill = inputs.bills.find((b) => b.id === billId)
+  const savings = useMemo(
+    () => (bill ? occurrenceSavings(bill, inputs, state, today) : []),
+    [bill, inputs, state, today],
+  )
+  const coming = useMemo(() => {
+    if (!bill) return comingRows
+    const payments = paymentRowsOf(bill.id, inputs.planned)
+    return comingRows.map((r) => ({
+      ...r,
+      toward: occurrenceForSetAside(bill, r.date, state.funding, payments),
+    }))
+  }, [bill, comingRows, inputs.planned, state.funding])
   const status = planning.bills[billId] as BillStatus | undefined
   const walletName = (id: string | null) =>
     id ? (wallets.byId.get(id)?.name ?? 'A deleted wallet') : 'No wallet'
@@ -126,31 +145,56 @@ export function BillDetail({
       menu={actions.billMenu(bill)}
       onClose={onClose}
     >
-      <DetailHero
-        label={saveUp ? 'Set aside so far' : 'Next payment'}
-        value={
-          saveUp
-            ? `${money(status.setAside, c)} of ${approxMoney(status.amount, c, bill.amountVaries)}`
-            : approxMoney(status.amount, c, bill.amountVaries)
-        }
-        progress={
-          saveUp
-            ? {
-                value: status.setAside,
-                max: status.amount,
-                color: 'var(--fp-chart-set-aside)',
-              }
-            : undefined
-        }
-        note={
-          status.occurrence
-            ? saveUp && status.perPaycheck > 0
-              ? `${money(status.perPaycheck, c)} ${perPeriod(planning.calendar)} · due ${dueDay(status.occurrence, planning.today)}`
-              : `Due ${dueDay(status.occurrence, planning.today)}${paidFrom ? ` · ${paidFrom}` : ''}`
-            : 'Nothing left to pay'
-        }
-        chip={billChip(status, c, planning.today)}
-      />
+      {saveUp && savings.length > 0 ? (
+        savings.map((saving, i) => {
+          const view = occurrenceSavingView(
+            saving,
+            c,
+            planning.calendar,
+            planning.today,
+            i > 0,
+          )
+          return (
+            <SavingHero
+              key={saving.occurrence}
+              title={view.title}
+              when={view.when}
+              figure={view.figure}
+              fill={view.fill}
+              color="var(--fp-chart-set-aside)"
+              chips={[view.chip]}
+              lines={view.lines}
+              compact={i > 0}
+            />
+          )
+        })
+      ) : (
+        <DetailHero
+          label={saveUp ? 'Set aside so far' : 'Next payment'}
+          value={
+            saveUp
+              ? `${money(status.setAside, c)} of ${approxMoney(status.amount, c, bill.amountVaries)}`
+              : approxMoney(status.amount, c, bill.amountVaries)
+          }
+          progress={
+            saveUp
+              ? {
+                  value: status.setAside,
+                  max: status.amount,
+                  color: 'var(--fp-chart-set-aside)',
+                }
+              : undefined
+          }
+          note={
+            status.occurrence
+              ? saveUp && status.perPaycheck > 0
+                ? `${money(status.perPaycheck, c)} ${perPeriod(planning.calendar)} · due ${dueDay(status.occurrence, planning.today)}`
+                : `Due ${dueDay(status.occurrence, planning.today)}${paidFrom ? ` · ${paidFrom}` : ''}`
+              : 'Nothing left to pay'
+          }
+          chip={billChip(status, c, planning.today)}
+        />
+      )}
       <DetailActions actions={buttons} />
       <DetailTabs options={TABS} value={tab} onChange={setTab} />
       {tab === 'dates' ? <BillDates bill={bill} /> : null}
