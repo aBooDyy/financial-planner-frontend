@@ -1,9 +1,11 @@
 import { formatMoneyRounded } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
+import { averageCaption } from './average'
 import { amountDelta, pctDelta, signedMoney } from './delta'
 import type { Delta } from './delta'
 import { sumOf } from './flowRows'
 import type { FlowRow } from './flowRows'
+import type { ReportWindow } from './range'
 
 export type SummaryStat = {
   amountStr: string
@@ -11,9 +13,12 @@ export type SummaryStat = {
   delta: Delta | null
 }
 
+/** A flow total with its rate over the period: "avg SR 43 / day". */
+export type FlowStat = SummaryStat & { average: string }
+
 export type SummaryView = {
-  income: SummaryStat
-  spending: SummaryStat
+  income: FlowStat
+  spending: FlowStat
   net: SummaryStat & { label: string; positive: boolean }
   /** "vs Oct 1 – Mar 31, 2026", or null with no comparison. */
   vs: string | null
@@ -30,6 +35,7 @@ export function buildSummary(
   cur: ReadonlyArray<FlowRow>,
   prev: ReadonlyArray<FlowRow> | null,
   compareCaption: string | null,
+  span: Pick<ReportWindow, 'start' | 'dataEnd'>,
   base: CurrencyCode,
 ): SummaryView {
   const income = sumOf(cur, 'income')
@@ -41,10 +47,12 @@ export function buildSummary(
     income: {
       amountStr: formatMoneyRounded(income, base),
       delta: prev ? pctDelta(income, pIncome, true) : null,
+      average: averageCaption(income, span, base),
     },
     spending: {
       amountStr: formatMoneyRounded(spending, base),
       delta: prev ? pctDelta(spending, pSpending, false) : null,
+      average: averageCaption(spending, span, base),
     },
     net: {
       label: netLabel(net, income),

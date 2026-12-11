@@ -96,7 +96,13 @@ export function buildReport({
   })
 
   return {
-    summary: buildSummary(cur, prev, range.compare?.caption ?? null, base),
+    summary: buildSummary(
+      cur,
+      prev,
+      range.compare?.caption ?? null,
+      range,
+      base,
+    ),
     trend: buildTrend(cur, bucketsOf(range, today), range, balance, base),
     balance: buildBalanceStrip(
       balance,

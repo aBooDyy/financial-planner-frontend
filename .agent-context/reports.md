@@ -55,7 +55,13 @@ new period loads (state, not a ref), so switching presets never flashes skeleton
   and largest builders, so every "Spending" figure and Net skip them; only the Needs / Wants /
   Savings card reads them (as part of Savings). The balance strip's change then differs from
   Net by them, and says so: "Net less what went into savings categories".
-- `summary.ts` — income, spending, net; `pctDelta` ("▲ 12%", "No change" under 1%, or `NO_BASE` — a chevrons-up-down glyph and "–%", with a hint — when the comparison period had nothing) toned
+- `average.ts` — the rate under the Income and Spending cards ("avg SR 43 / day"). The unit
+  follows the span `start..dataEnd`: ≤ 45 days per day, ≤ 100 per week, else per month, where
+  months are counted by calendar month (`monthsCovered`: whole months exactly, a partly covered
+  one by its share of days). It divides by the days that have data, so a running period is not
+  diluted by days still to come. No delta: the comparison spans the same length, so it would
+  repeat the total's.
+- `summary.ts` — income, spending (each with its `average`), net; `pctDelta` ("▲ 12%", "No change" under 1%, or `NO_BASE` — a chevrons-up-down glyph and "–%", with a hint — when the comparison period had nothing) toned
   by whether the change is welcome (more income good, more spending bad); net's delta is money.
 - `balances.ts` — `balanceAt(throughIso)` = each in-scope, non-archived wallet's opening amount
   - `before` + the period's rows (of **any** type — transfers and adjustments move balances) up to

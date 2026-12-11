@@ -1,5 +1,9 @@
 import { ValueOrSkeleton } from '#/components/ValueOrSkeleton'
-import type { SummaryStat, SummaryView } from '#/features/reports/data/summary'
+import type {
+  FlowStat,
+  SummaryStat,
+  SummaryView,
+} from '#/features/reports/data/summary'
 import { cn } from '#/lib/utils'
 import { DeltaText } from './DeltaText'
 import { REPORT_CARD } from './styles'
@@ -47,7 +51,7 @@ export function SummaryCards({ view }: Props) {
 type CardProps = {
   label: string
   swatch: string
-  stat: SummaryStat | undefined
+  stat: SummaryStat | FlowStat | undefined
   vs: string | null | undefined
   /** The net card: first and full width on mobile, larger figure. */
   lead?: boolean
@@ -94,6 +98,11 @@ function SummaryCard({
           <span className="font-medium text-fp-text-3">{vs}</span>
         </div>
       ) : null}
+      {stat && 'average' in stat && (
+        <div className="fp-sensitive text-[12.5px] font-medium text-fp-text-3 tabular-nums">
+          {stat.average}
+        </div>
+      )}
     </div>
   )
 }
