@@ -623,11 +623,14 @@ to Bills and open a bill in one go). Header (both): colour dot, name, "Semi-annu
   (something set aside for it, or a set-aside planned before the first date), so it is always
   clear which date money is for. Each: *"SR 800 of SR 1,200"*, a bar of set aside | planned before
   the due date (the funding track) | not covered (danger), a tick where the stored plan expected
-  it today (`expected` = Σ stored set-aside rows of this cycle dated ≤ today, capped at the bill;
-  current date only), a legend, and a chip from `view/savingView.ts`: *Fully set aside* · *SR X
+  it today (`expected` = Σ stored set-aside rows of this cycle dated ≤ today, capped at your part
+  of the bill; current date only; the tick sits after `fromOthers`), a legend, and a chip from `view/savingView.ts`: *Fully set aside* · *SR X
   short* · *SR X ahead* / *On track* / *SR X behind* (against `expected`, within one whole unit is
   on track) — plus lines *"SR 1,000 still to set aside before Mar 1, 2027."*, *"Next SR 333 on Dec
-  25, then a month until Feb 25."*, *"The plan had SR 480 set aside by today."*. A goal with a
+  25, then a month until Feb 25."*, *"The plan had SR 480 set aside by today."*. Money held outside the wallets for the
+  date (`fromOthers`, someone else paying) still fills the bar and lowers what the plan sets
+  aside, but the pace chip compares only your own part with `expected`, and a line reads *"SR 600
+  is covered by Dad, so your part is SR 600."*. A goal with a
   target (open): `SavingHero` *Saved so far* in its colour via `goalSavingView` — planned = its
   track's funding through its date, expected = progress + the stored plan's `behind`, chips
   `goalChip` + *SR X ahead of / behind plan*, lines pace · to go · finish / slips. Otherwise

@@ -8,6 +8,8 @@ const base: OccurrenceSaving = {
   occurrence: '2027-03-01',
   amount: m(1200),
   saved: m(200),
+  fromOthers: 0,
+  othersLabels: [],
   planned: m(1000),
   short: 0,
   next: { date: '2026-12-25', amount: m(333) },
@@ -16,6 +18,24 @@ const base: OccurrenceSaving = {
 }
 
 describe('occurrence saving view', () => {
+  it('paces only your own part when someone else covers some of it', () => {
+    const v = occurrenceSavingView(
+      {
+        ...base,
+        saved: m(1080),
+        fromOthers: m(600),
+        othersLabels: ['Dad'],
+        planned: m(120),
+      },
+      'SAR',
+      calendar,
+      '2026-12-02',
+      false,
+    )
+    expect(v.chip).toEqual({ tone: 'blue', label: 'On track' })
+    expect(v.lines[0]).toBe('SR 600 is covered by Dad, so your part is SR 600.')
+  })
+
   it('names the payment, its pace against the plan and what is next', () => {
     const v = occurrenceSavingView(base, 'SAR', calendar, '2026-12-02', false)
     expect(v.title).toBe('This payment · Mar 1, 2027')

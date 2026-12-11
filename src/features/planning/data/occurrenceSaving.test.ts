@@ -77,6 +77,34 @@ describe('occurrence savings', () => {
     expect(current.expected).toBe(m(480))
   })
 
+  it('keeps money someone else covers out of what the plan expected of you', () => {
+    const fromDad = setAside({
+      goalId: null,
+      billId: 'ins',
+      occurrence: '2027-03-01',
+      source: 'outside',
+      walletId: null,
+      externalLabel: 'Dad',
+      amount: m(1000),
+    })
+    const w = scenario({
+      income: [SALARY],
+      bills: [INSURANCE],
+      setAsides: [held(100), fromDad],
+      planned: [stored('2026-10-25', 240), stored('2026-11-25', 240)],
+      today: '2026-12-02',
+    })
+    const [current] = occurrenceSavings(INSURANCE, w.inputs, w.state, w.today)
+    expect(current).toMatchObject({
+      saved: m(1100),
+      fromOthers: m(1000),
+      othersLabels: ['Dad'],
+      planned: m(100),
+      // Your part is 200, so the plan can't have expected more of you.
+      expected: m(200),
+    })
+  })
+
   it('adds the next due date once money goes toward it', () => {
     const w = plannedScenario({
       income: [SALARY],

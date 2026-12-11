@@ -23,6 +23,10 @@ export type OccurrenceSaving = {
   amount: number
   /** Set aside for it, plus anything already paid on it. */
   saved: number
+  /** The part of `saved` held outside the wallets — money someone else covers. */
+  fromOthers: number
+  /** Where that money is held, as named on its set-asides. */
+  othersLabels: string[]
   /** What the plan still sets aside for it before it is due. */
   planned: number
   /** What the plan can't cover by the due date. */
@@ -31,7 +35,10 @@ export type OccurrenceSaving = {
   next: { date: string; amount: number } | null
   /** The last payday the plan sets aside for it on. */
   lastOn: string | null
-  /** Where the stored plan expected `saved` to be by today; null for a later date. */
+  /**
+   * Where the stored plan expected your own part of `saved` (without `fromOthers`) to be by
+   * today; null for a later date.
+   */
   expected: number | null
 }
 
@@ -76,19 +83,20 @@ function savingOf(
   const paid = row
     ? row.amount - remainderOf(row, state.index, inputs.rates)
     : 0
-  const setAside = inputs.setAsides
+  const held = inputs.setAsides
     .filter(
       (a) =>
         isLiveSetAside(a) &&
         a.billId === bill.id &&
         a.occurrence === occurrence,
     )
-    .reduce(
-      (sum, a) =>
-        sum + convertMinor(a.amount, a.currency, bill.currency, inputs.rates),
-      0,
-    )
-  const saved = setAside + paid
+    .map((a) => ({
+      ...a,
+      amount: convertMinor(a.amount, a.currency, bill.currency, inputs.rates),
+    }))
+  const outside = held.filter((a) => a.source === 'outside')
+  const fromOthers = outside.reduce((sum, a) => sum + a.amount, 0)
+  const saved = held.reduce((sum, a) => sum + a.amount, 0) + paid
 
   const track = tracksOf(funding, 'bill', bill.id).find(
     (t) => t.occurrence === occurrence,
@@ -107,23 +115,36 @@ function savingOf(
     occurrence,
     amount,
     saved,
+    fromOthers,
+    othersLabels: [
+      ...new Set(
+        outside.map((a) => a.externalLabel?.trim() ?? '').filter(Boolean),
+      ),
+    ],
     planned,
     short: short > 0.5 ? short : 0,
     next: slots[0] ?? null,
     lastOn: slots.at(-1)?.date ?? null,
     expected: isCurrent
-      ? expectedByNow(bill, occurrence, payments, inputs.planned, amount, today)
+      ? expectedByNow(
+          bill,
+          occurrence,
+          payments,
+          inputs.planned,
+          Math.max(0, amount - fromOthers),
+          today,
+        )
       : null,
   }
 }
 
-/** Σ the stored plan's set-asides for this cycle dated up to today, capped at the bill. */
+/** Σ the stored plan's set-asides for this cycle dated up to today, capped at `cap`. */
 function expectedByNow(
   bill: LocalBill,
   occurrence: string,
   payments: ReadonlyMap<string, LocalPlanned>,
   planned: ReadonlyArray<LocalPlanned>,
-  amount: number,
+  cap: number,
   today: string,
 ): number {
   const previous = occurrenceBefore(bill, payments, occurrence)
@@ -138,7 +159,7 @@ function expectedByNow(
         p.date <= occurrence,
     )
     .reduce((s, p) => s + p.amount, 0)
-  return Math.min(amount, sum)
+  return Math.min(cap, sum)
 }
 
 /**

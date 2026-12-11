@@ -79,6 +79,7 @@ export function occurrenceSavingView(
   const c = currency
   const date = cycleDate(s.occurrence, today)
   const left = Math.max(0, s.amount - s.saved)
+  const own = s.saved - s.fromOthers
   const covered = left === 0
   const chip: Chip = covered
     ? { tone: 'ok', label: 'Fully set aside' }
@@ -86,9 +87,13 @@ export function occurrenceSavingView(
       ? { tone: 'danger', label: `${money(s.short, c)} short` }
       : isNext
         ? { tone: 'blue', label: 'Saving early' }
-        : paceChip(s.saved, s.expected, c)
+        : paceChip(own, s.expected, c)
 
   const lines: string[] = []
+  if (s.fromOthers > 0)
+    lines.push(
+      `${money(s.fromOthers, c)} is covered by ${s.othersLabels.length ? s.othersLabels.join(', ') : 'someone else'}, so your part is ${money(s.amount - s.fromOthers, c)}.`,
+    )
   if (covered) lines.push(`Ready for ${date}.`)
   else {
     lines.push(`${money(left, c)} still to set aside before ${date}.`)
@@ -102,11 +107,7 @@ export function occurrenceSavingView(
       lines.push(
         `Pay before then only covers ${money(s.saved + s.planned, c)} of it.`,
       )
-    if (
-      s.expected !== null &&
-      s.expected > 0 &&
-      !nearly(s.saved - s.expected, c)
-    )
+    if (s.expected !== null && s.expected > 0 && !nearly(own - s.expected, c))
       lines.push(`The plan had ${money(s.expected, c)} set aside by today.`)
   }
 
@@ -114,7 +115,13 @@ export function occurrenceSavingView(
     title: `${isNext ? 'Next payment' : 'This payment'} · ${date}`,
     when: isNext ? null : dueIn(s.occurrence, today),
     figure: `${money(s.saved, c)} of ${money(s.amount, c)}`,
-    fill: fillOf(s.amount, s.saved, s.planned, s.short, s.expected),
+    fill: fillOf(
+      s.amount,
+      s.saved,
+      s.planned,
+      s.short,
+      s.expected === null ? null : s.expected + s.fromOthers,
+    ),
     chip,
     lines,
   }
