@@ -30,7 +30,7 @@ type Props = {
   trial?: TrialTarget
 }
 
-/** New goal / Edit goal (04 §4): a target and a date, or a monthly amount. */
+/** New goal / Edit goal (04 §4): a target and a date, a monthly amount, or neither. */
 export function GoalEditor(props: Props) {
   return usePlanningReady() ? <GoalEditorForm {...props} /> : null
 }
@@ -51,7 +51,9 @@ function GoalEditorForm({ id, preset, onClose, onDelete, trial }: Props) {
         onOpenChange={(open) => {
           if (!open) guard.requestClose()
         }}
-        title={trial ? 'Try a goal' : e.goal ? `Edit ${e.goal.name}` : 'New goal'}
+        title={
+          trial ? 'Try a goal' : e.goal ? `Edit ${e.goal.name}` : 'New goal'
+        }
         description={
           trial
             ? 'See how it fits. Nothing is added to your plan yet.'
@@ -113,7 +115,9 @@ function GoalEditorForm({ id, preset, onClose, onDelete, trial }: Props) {
         </div>
         {form.dueDate ? null : (
           <div>
-            <FieldLabel htmlFor="goal-monthly">How much each month?</FieldLabel>
+            <FieldLabel htmlFor="goal-monthly" optional>
+              How much each month?
+            </FieldLabel>
             <label className="flex items-center gap-2 rounded-[14px] border-[1.5px] border-fp-border bg-fp-surface-2 px-[14px] py-3 focus-within:border-fp-accent">
               <span className="text-[14px] font-extrabold text-fp-text-2">
                 {currencySymbol(e.currency)}

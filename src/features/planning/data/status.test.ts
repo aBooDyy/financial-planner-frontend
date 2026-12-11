@@ -195,6 +195,18 @@ describe('goal status', () => {
     })
   })
 
+  it('is someday with no date and no monthly amount, and plans nothing', () => {
+    const car = goal({ id: 'car', target: m(60000), amount: null })
+    const s = goalStatus(car, { setAsides: [saved('car', m(500))] })
+    expect(s).toMatchObject({
+      state: 'someday',
+      progress: m(500),
+      left: m(59500),
+      perPaycheck: 0,
+      finish: null,
+    })
+  })
+
   it('is short when pay cannot reach the target by its date, and says roughly when it would', () => {
     const car = goal({ id: 'car', target: m(60000), dueDate: '2027-01-01' })
     const s = goalStatus(car)

@@ -102,7 +102,7 @@ export type IncomeStream = {
 
 /**
  * A goal's shape follows from which fields are set: target + date, target + monthly amount,
- * or a monthly amount alone. `amount` is required when there is no `dueDate`.
+ * a monthly amount alone, or a "someday" goal with no date and no monthly amount.
  */
 export type Goal = {
   id: string

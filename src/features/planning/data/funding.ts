@@ -13,7 +13,8 @@
  *     the window ends on the slot before the due month. A window may be empty — a bill due
  *     before the next payday is "not set aside yet".
  *   - A goal with a target and a date spreads what is left over the slots through its date;
- *     one with a monthly amount draws that amount per paycheck (until its target, or its date).
+ *     one with a monthly amount draws that amount per paycheck (until its target, or its date);
+ *     a someday goal (no date, no monthly amount) draws nothing.
  *   - What is already set aside (and, for a bill, already paid) is subtracted first, so being
  *     ahead lowers what is still needed.
  * - **Priority** (D10): must-pay bills, then must-have goals, then nice-to-have bills and
@@ -171,6 +172,11 @@ export const isStoppedOwner = (
 export const isDatedTargetGoal = (
   g: Pick<LocalGoal, 'dueDate' | 'target'>,
 ): boolean => g.dueDate !== null && (g.target ?? 0) > 0
+
+/** No date and no monthly amount: nothing is planned for it; money arrives only when added. */
+export const isSomedayGoal = (
+  g: Pick<LocalGoal, 'dueDate' | 'amount'>,
+): boolean => g.dueDate === null && (g.amount ?? 0) <= 0
 
 export const isGoalReached = (
   g: Pick<LocalGoal, 'target'>,

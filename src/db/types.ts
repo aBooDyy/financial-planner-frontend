@@ -170,7 +170,8 @@ export type LocalIncomeStream = {
 
 /**
  * Something the user is saving for. Its shape follows from which fields are set (target +
- * date, target + monthly amount, monthly amount alone); saved progress is derived from its
+ * date, target + monthly amount, monthly amount alone, or someday: no date, no monthly amount);
+ * saved progress is derived from its
  * set-asides and the spending linked to it, never stored.
  */
 export type LocalGoal = {

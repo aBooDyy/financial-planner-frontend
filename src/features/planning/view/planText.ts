@@ -42,6 +42,10 @@ export function goalPlanText(
   if (s.state === 'reached')
     return `Reached — ${money(s.progress, goal.currency)} saved.`
   const c = goal.currency
+  if (s.state === 'someday')
+    return s.target > 0
+      ? `No plan — add money toward ${money(s.target, c)} whenever you can.`
+      : 'No plan — add money whenever you can.'
   const pace = `${money(s.perPaycheck, c)} ${perPeriod(calendar)}`
   if (goal.dueDate && s.target > 0)
     return s.state === 'short' && s.slipsTo

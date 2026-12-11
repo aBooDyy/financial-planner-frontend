@@ -46,7 +46,11 @@ describe('GoalEditor', () => {
     fireEvent.change(await screen.findByLabelText('What are you saving for?'), {
       target: { value: 'Umrah trip' },
     })
-    expect(screen.getByText('Pick a date or a monthly amount')).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Nothing is set aside automatically. Add money whenever you can.',
+      ),
+    ).toBeTruthy()
     type('By when?', '2027-06-30')
     expect(
       await screen.findByText(
@@ -94,6 +98,29 @@ describe('GoalEditor', () => {
       amount: m(300),
       dueDate: null,
       mustHave: true,
+    })
+  })
+
+  it('saves a someday goal with no date and no monthly amount', async () => {
+    const onClose = vi.fn()
+    render(<GoalEditor id={null} onClose={onClose} onDelete={vi.fn()} />)
+    fireEvent.change(await screen.findByLabelText('What are you saving for?'), {
+      target: { value: 'New car' },
+    })
+    type('How much do you need?', '60000')
+    expect(
+      await screen.findByText(
+        'Nothing is set aside automatically. Add money toward SR 60,000 whenever you can.',
+      ),
+    ).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add goal' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    const [saved] = await db.goals.toArray()
+    expect(saved).toMatchObject({
+      name: 'New car',
+      target: m(60000),
+      amount: null,
+      dueDate: null,
     })
   })
 

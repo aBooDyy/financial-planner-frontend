@@ -298,6 +298,8 @@ function goalStatusLine(
 ): LaneStatus {
   const pace = `${money(y.perPaycheck, goal.currency)} ${perPeriod(calendar)}`
   if (y.paused) return { text: 'Paused', warn: false }
+  if (status?.state === 'someday')
+    return { text: 'Someday · no plan', warn: false }
   if (y.slips && y.slipsTo)
     return { text: `${pace} · slips to ${monthYear(y.slipsTo)}`, warn: true }
   if (status?.state === 'behind')

@@ -1,6 +1,6 @@
 /**
- * The goal editor's draft (04 §4): a target and/or a date, or a monthly amount when there is no
- * date — the three shapes fall out of which fields are filled. Pure.
+ * The goal editor's draft (04 §4): a target and/or a date, a monthly amount when there is no
+ * date, or neither for a "someday" goal — the shapes fall out of which fields are filled. Pure.
  */
 import type { LocalGoal } from '#/db/types'
 import type { GoalDraft as GoalWrite } from '#/features/goals/data/mutations'
@@ -76,8 +76,8 @@ export function goalBlock(
       return 'Add how much you need by that date'
     return null
   }
-  if (positive(form.monthly, currency) === null)
-    return 'Pick a date or a monthly amount'
+  if (form.monthly.trim() && positive(form.monthly, currency) === null)
+    return 'Enter a monthly amount above 0, or leave it empty'
   return null
 }
 
@@ -126,5 +126,7 @@ export function goalPreview(
     const months = Math.ceil(left / monthly)
     return `Set aside ${money(monthly, ctx.currency)} a month. Done around ${monthYear(addMonthsISO(ctx.today, months))}.`
   }
-  return 'Pick a date or a monthly amount.'
+  return target === null
+    ? 'Nothing is set aside automatically. Add money whenever you can.'
+    : `Nothing is set aside automatically. Add money toward ${money(target, ctx.currency)} whenever you can.`
 }

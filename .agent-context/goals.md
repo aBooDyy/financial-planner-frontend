@@ -20,8 +20,9 @@ terms: root [domain-glossary.md](../../.agent-context/domain-glossary.md).
   `data/mappers.ts` always sends every field. The shared wire helpers live there too:
   `repeatWire(r)` (frequency + an interval only with `custom`) and `planWire(l)` (the stored
   plan header + set-aside day) — bills use both.
-- **A goal has no kind.** `LocalGoal`: `target`, `amount` (monthly; required by the server when
-  there is no `dueDate`), `dueDate`, `mustHave`, `saveWalletId`, `useCategoryId` (the spend
+- **A goal has no kind.** `LocalGoal`: `target`, `amount` (monthly), `dueDate` — all optional; with
+  no `dueDate` and no `amount` it is a **someday** goal (`isSomedayGoal`, status `'someday'`,
+  chip "Someday"): nothing is planned for it and money reaches it only through Add money, `mustHave`, `saveWalletId`, `useCategoryId` (the spend
   category "Use it" files under), `closedAt` / `pausedAt` (moved only by the close / reopen /
   pause / resume actions — never by a PATCH), the stored plan header (`plannedAt`,
   `planAmount`, `planCount`, `planStart`) and `setAsideDay`. No `saved`: progress is derived.

@@ -97,7 +97,7 @@ export function GoalsSection() {
         <EmptyPlanCard
           icon={Target}
           title="No goals yet"
-          text="Save for a trip, a car, or a rainy day — set a target and a date, or just a monthly amount."
+          text="Save for a trip, a car, or a rainy day — set a target and a date, a monthly amount, or just a name for someday."
           addLabel="Add goal"
           onAdd={add}
           extra={

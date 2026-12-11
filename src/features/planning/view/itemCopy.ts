@@ -102,6 +102,8 @@ export function goalChip(s: GoalStatus, currency: string): Chip {
       return { tone: 'neutral', label: 'Paused' }
     case 'reached':
       return { tone: 'ok', label: 'Reached' }
+    case 'someday':
+      return { tone: 'neutral', label: 'Someday' }
     case 'short':
       return { tone: 'danger', label: `Short ${money(s.shortBy, currency)}` }
     case 'behind':

@@ -10,7 +10,12 @@ import { remainderOf } from '#/features/planned/data/settle'
 import type { PlannerInputs, PlannerState } from '#/features/planned/data/state'
 import { isLiveSetAside } from '#/features/setAsides/data/totals'
 import { convertMinor } from '#/lib/currency'
-import { isGoalReached, roundedSchedule, tracksOf } from './funding'
+import {
+  isGoalReached,
+  isSomedayGoal,
+  roundedSchedule,
+  tracksOf,
+} from './funding'
 import type { FundingPlan, OwnerKind, TrackPlan } from './funding'
 import {
   isSettledOccurrence,
@@ -76,6 +81,8 @@ export type GoalState =
   | 'reached'
   | 'paused'
   | 'done'
+  /** No date and no monthly amount: nothing is planned, money comes in by hand. */
+  | 'someday'
 
 export type GoalStatus = {
   goalId: string
@@ -306,11 +313,13 @@ export function goalStatusOf(
         ? 'paused'
         : reached
           ? 'reached'
-          : shortBy > 0.5
-            ? 'short'
-            : behindBy > 0
-              ? 'behind'
-              : 'saving_up'
+          : isSomedayGoal(goal)
+            ? 'someday'
+            : shortBy > 0.5
+              ? 'short'
+              : behindBy > 0
+                ? 'behind'
+                : 'saving_up'
   const outside = progress?.outside ?? 0
   return {
     goalId: goal.id,
