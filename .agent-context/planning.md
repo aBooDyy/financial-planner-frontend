@@ -459,8 +459,10 @@ Copy and shapes in `view/overview.ts`; the cards only draw them.
 - `VerdictCard` (`verdictCopy`): **Start your plan** (empty: nothing else renders; *Plan
   something* → chooser), **Add your income to see if you're covered** (`start/no_income`; *Add
   income*), **You're covered** / **Tight** (*See what's coming* → Upcoming), **Short by SR X a
-  paycheck** / **Short by SR X** (danger tint; the first decision's bill or goal named; **Fix
-  the gap** opens its editor).
+  paycheck** / **{name} won't be ready in time** / **N bills and goals won't be ready in time**
+  (danger tint; the sub names the earliest-due decision with its amount and date, *on Mar 14
+  (in 93 days)*, plus how many others; **See why and what you can change** opens the
+  `shortfall` sheet).
 - `PaycheckCard` (`paycheckBar`): the stacked bar — Bills (grey), Saving up for bills
   (`fp-chart-set-aside`), Goals (`fp-goal`), Left for spending (accent) — segments are buttons
   to their section, values inline above 11 %. When the plan outruns pay the bar scales to the
@@ -714,6 +716,19 @@ Delete**). Reopen / Pause / Resume act at once with a toast; the rest open a she
   is hosted by the Wallets page and opens only from a wallet row's **Fix**: it reads
   `suggestRebalance` once on opening, edits are checked by `planOverCommits`, and nothing is written
   until `applyRebalance` on confirm.
+- **Why your plan is short** (`components/shortfall/ShortfallSheet`, sheet kind `shortfall`, from
+  the verdict): `data/shortfall.ts#explainShortfall` → per owner with a short track (earliest
+  deadline first) `total` / `already` / `coming` / `shortBy` (they add up: `already` is derived
+  from the other two), its paydays, `laterShort`, and a **cause** — `too_soon` (all the pay in
+  its window, less everyday spending below tier 1, is under its need) or `crowded` (the pay was
+  there; `paidFirst` = what the higher-priority tracks took from those slots, by owner, base).
+  `overrun` lays out the next paycheck when the plan asks more than it brings. Copy in
+  `view/shortfall.ts`. Each item is a collapsible card (first open): the three-part bar, *Why*,
+  the paid-first rows, and *What you can change* (Put money in → `addMoney`, Change → editor,
+  Update your income only for `too_soon`). It **lays out choices, never picks one** (user
+  decision 2026-12-11). Every row opens its sheet with `openSheetFrom`, so closing that sheet
+  returns here (`planningUi.returnTo`) and the user sees the effect; *Try changes in What if*
+  likewise.
 - **One date's amount** (`CycleAmountSheet`, `setOccurrenceAmount`): pins the amount on that
   occurrence's row; funding, status and fill-then-spill read it through `occurrenceAmount`.
 - **A payment** (`PaymentEditorSheet`): the transaction editor, mounted over Planning.
@@ -736,7 +751,7 @@ Delete**). Reopen / Pause / Resume act at once with a toast; the rest open a she
 
 ## Tests
 
-`data/{payPeriods,occurrences,funding,leftover,balances,safeToSpend,status,paycheck,views}.test.ts`
+`data/{payPeriods,occurrences,funding,leftover,balances,safeToSpend,status,paycheck,shortfall,views}.test.ts`, `view/shortfall.test.ts`
 (leftover + fill; views = Upcoming, review, year ahead; `testing/state.ts` builds a planner
 state from rows, `plannedScenario` with the planner's rows written); `hooks/usePlanning.test.tsx`; `actions/actions.test.ts`
 (the testing plan's anytime actions); `actions/moveSetAside.test.ts`, `view/rebalance.test.ts`; generation and the runner in

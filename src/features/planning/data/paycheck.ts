@@ -144,7 +144,7 @@ export function eachPaycheck(
 }
 
 /** Tracks the funded plan leaves short by their deadline — ones that had a payday to try. */
-const shortTracks = (funding: FundingPlan) =>
+export const shortTracks = (funding: FundingPlan): TrackPlan[] =>
   funding.tracks.filter(
     (t) => t.perSlot === null && t.end >= t.start && t.shortfall > EPS,
   )

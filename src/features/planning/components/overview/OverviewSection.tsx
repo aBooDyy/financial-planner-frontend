@@ -66,19 +66,20 @@ export function OverviewSection() {
 
   const copy = verdictCopy({
     verdict: planning.verdict,
-    decision: planning.decisions.at(0) ?? null,
+    decisions: planning.decisions,
     owner: (d) => {
       const o = ownerOf(d)
       return { name: o?.name ?? 'A goal', currency: o?.currency ?? base }
     },
     base,
     calendar: planning.calendar,
+    today: planning.today,
   })
   const act = (to: VerdictAction) => {
     if (to === 'upcoming') show('upcoming')
     else if (to === 'chooser') openSheet({ kind: 'chooser' })
     else if (to === 'income') openSheet({ kind: 'income', id: null })
-    else openSheet({ kind: to.kind, id: to.id })
+    else openSheet({ kind: 'shortfall' })
   }
 
   const verdict = (

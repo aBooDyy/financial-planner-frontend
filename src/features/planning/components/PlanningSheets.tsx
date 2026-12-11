@@ -20,6 +20,7 @@ import { PaymentEditorSheet } from './sheets/PaymentEditorSheet'
 import { PayNowSheet } from './sheets/PayNowSheet'
 import { SetAsideSheet } from './sheets/SetAsideSheet'
 import { UseItSheet } from './sheets/UseItSheet'
+import { ShortfallSheet } from './shortfall/ShortfallSheet'
 import { WhatIfSheet } from './whatIf/WhatIfSheet'
 
 /** The one sheet the Planning page has open, by kind. */
@@ -164,6 +165,8 @@ export function PlanningSheets() {
           }}
         />
       )
+    case 'shortfall':
+      return <ShortfallSheet onClose={closeSheet} />
     case 'review':
       return <PaydayReviewSheet payday={sheet.payday} onClose={closeSheet} />
     case 'delete':

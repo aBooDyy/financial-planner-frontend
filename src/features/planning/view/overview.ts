@@ -18,6 +18,7 @@ import type { PlanningSection } from '#/features/planning/sections'
 import type { CurrencyCode } from '#/lib/currency'
 import {
   dayMonth,
+  dueDay,
   money,
   monthYear,
   ordinal,
@@ -25,6 +26,7 @@ import {
   plural,
 } from './format'
 import { repeatLabel } from './repeat'
+import { whenItBites } from './shortfall'
 
 export type VerdictCopy = {
   tone: 'ok' | 'warn' | 'danger' | 'neutral'
@@ -33,26 +35,24 @@ export type VerdictCopy = {
   action: { label: string; primary: boolean; to: VerdictAction }
 }
 
-export type VerdictAction =
-  | 'upcoming'
-  | 'chooser'
-  | 'income'
-  | { kind: 'bill' | 'goal'; id: string }
+export type VerdictAction = 'upcoming' | 'chooser' | 'income' | 'shortfall'
 
 export function verdictCopy(args: {
   verdict: Verdict
-  decision: Decision | null
-  /** The decision's bill or goal: its name and currency. */
+  /** What the plan can't cover in time. */
+  decisions: ReadonlyArray<Decision>
+  /** A decision's bill or goal: its name and currency. */
   owner: (d: Decision) => { name: string; currency: CurrencyCode }
   base: CurrencyCode
   calendar: PayCalendar
+  today: string
 }): VerdictCopy {
-  const { verdict: v, decision, base, calendar } = args
+  const { verdict: v, decisions, base, calendar, today } = args
   const per = perPeriod(calendar)
-  const fix: VerdictCopy['action'] = {
-    label: 'Fix the gap',
+  const seeWhy: VerdictCopy['action'] = {
+    label: 'See why and what you can change',
     primary: true,
-    to: decision ? { kind: decision.kind, id: decision.ownerId } : 'upcoming',
+    to: 'shortfall',
   }
   switch (v.kind) {
     case 'start':
@@ -84,28 +84,48 @@ export function verdictCopy(args: {
         action: { label: 'See what’s coming', primary: false, to: 'upcoming' },
       }
     case 'short': {
-      const owner = decision ? args.owner(decision) : null
-      const lead =
-        decision && owner && decision.kind === 'goal' && decision.deadline
-          ? `${owner.name} needs ${money(decision.requiredPerPaycheck, owner.currency)} ${per} to be ready by ${monthYear(decision.deadline)}. Push it out or lower the target.`
-          : owner
-            ? `${owner.name} can’t be fully covered in time. Set aside more or change the plan.`
-            : 'Lower your everyday spending, or push a goal out.'
-      return v.per === 'paycheck'
-        ? {
-            tone: 'danger',
-            title: `Short by ${money(v.shortBy, base)} ${per}`,
-            sub: `Your plan asks for more than you earn. ${lead}`,
-            action: fix,
-          }
-        : {
-            tone: 'danger',
-            title: `Short by ${money(v.shortBy, base)}`,
-            sub: `This paycheck fits, but not every date can be met. ${lead}`,
-            action: fix,
-          }
+      const first = [...decisions]
+        .sort((a, b) =>
+          (a.deadline ?? '9999-12-31').localeCompare(
+            b.deadline ?? '9999-12-31',
+          ),
+        )
+        .at(0)
+      const owner = first ? args.owner(first) : null
+      const firstLine =
+        first && owner
+          ? `${owner.name} will be ${money(first.shortBy, owner.currency)} short${first.deadline ? ` ${dueBy(first, today)}` : ''}.`
+          : null
+      const others =
+        decisions.length > 1
+          ? ` ${plural(decisions.length - 1, 'other bill or goal', 'other bills and goals')} too.`
+          : ''
+      if (v.per === 'paycheck')
+        return {
+          tone: 'danger',
+          title: `Short by ${money(v.shortBy, base)} ${per}`,
+          sub: `Your bills, goals and everyday spending add up to more than you earn.${firstLine ? ` ${firstLine}` : ''}${others}`,
+          action: seeWhy,
+        }
+      return {
+        tone: 'danger',
+        title:
+          decisions.length === 1 && owner
+            ? `${owner.name} won’t be ready in time`
+            : `${plural(decisions.length, 'bill or goal', 'bills and goals')} won’t be ready in time`,
+        sub: `Your paychecks fit, but not every date can be met. ${firstLine ?? ''}${others}`.trim(),
+        action: seeWhy,
+      }
     }
   }
+}
+
+/** "on Mar 14 (in 93 days)" for a bill, "by Jun 2027" for a goal. */
+function dueBy(d: Decision, today: string): string {
+  if (!d.deadline) return ''
+  return d.kind === 'bill'
+    ? `on ${dueDay(d.deadline, today)} (${whenItBites(d.deadline, today)})`
+    : `by ${monthYear(d.deadline)}`
 }
 
 export type PaycheckPartKey =

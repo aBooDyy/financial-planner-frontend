@@ -22,7 +22,12 @@ export type TrialTarget = { itemId: string | null }
 export type PlanningSheet =
   | { kind: 'chooser' }
   | { kind: 'bill'; id: string | null; trial?: TrialTarget }
-  | { kind: 'goal'; id: string | null; preset?: GoalPreset; trial?: TrialTarget }
+  | {
+      kind: 'goal'
+      id: string | null
+      preset?: GoalPreset
+      trial?: TrialTarget
+    }
   | { kind: 'everyday'; id: string | null; trial?: TrialTarget }
   | { kind: 'whatIf' }
   | { kind: 'income'; id: string | null }
@@ -44,14 +49,19 @@ export type PlanningSheet =
   | { kind: 'delete'; target: { kind: 'bill' | 'goal' | 'income'; id: string } }
   | { kind: 'review'; payday: string | null }
   | { kind: 'confirmPlanned'; plannedId: string }
+  | { kind: 'shortfall' }
 
 type PlanningUiState = {
   /** The bill or goal whose detail panel is open. */
   detail: PlanOwner | null
   sheet: PlanningSheet | null
+  /** Where closing the sheet goes back to, when it was opened from another one. */
+  returnTo: PlanningSheet | null
   openDetail: (owner: PlanOwner) => void
   closeDetail: () => void
   openSheet: (sheet: PlanningSheet) => void
+  /** Opens `sheet` over the current one; closing it returns there. */
+  openSheetFrom: (sheet: PlanningSheet) => void
   closeSheet: () => void
 }
 
@@ -62,8 +72,10 @@ type PlanningUiState = {
 export const usePlanningUi = create<PlanningUiState>((set) => ({
   detail: null,
   sheet: null,
+  returnTo: null,
   openDetail: (detail) => set({ detail }),
   closeDetail: () => set({ detail: null }),
-  openSheet: (sheet) => set({ sheet }),
-  closeSheet: () => set({ sheet: null }),
+  openSheet: (sheet) => set({ sheet, returnTo: null }),
+  openSheetFrom: (sheet) => set((s) => ({ sheet, returnTo: s.sheet })),
+  closeSheet: () => set((s) => ({ sheet: s.returnTo, returnTo: null })),
 }))
