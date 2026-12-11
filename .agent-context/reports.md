@@ -9,7 +9,7 @@ nothing and adds no Dexie table.
 ## Controls live in the URL (`data/search.ts`, `hooks/useReportControls.ts`)
 
 `/reports?range=&from=&to=&compare=&accounts=` — linkable, survives a reload, written with
-`replace`. A value at its default is left out (`last_6`, `prev`, all accounts), so the bare path
+`replace`. A value at its default is left out (`last_month`, `prev`, all accounts), so the bare path
 is the default report. `parseReportsSearch` drops an unknown preset or comparison, and drops
 `range=custom` unless both `from`/`to` are full ISO dates. `accounts` is `scopeToValue` of the
 Spending account filter's `Scope`, so the report reuses `ScopeSelect` (multi-pick wallets and

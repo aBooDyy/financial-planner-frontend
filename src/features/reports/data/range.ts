@@ -36,7 +36,7 @@ export const COMPARISON_LABEL: Record<Comparison, string> = {
   none: 'No comparison',
 }
 
-export const DEFAULT_PRESET: RangePreset = 'last_6'
+export const DEFAULT_PRESET: RangePreset = 'last_month'
 export const DEFAULT_COMPARISON: Comparison = 'prev'
 
 export function presetLabel(preset: RangePreset, today: Date): string {
