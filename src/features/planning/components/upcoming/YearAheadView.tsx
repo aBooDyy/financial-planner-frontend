@@ -44,6 +44,7 @@ export function YearAheadView({ planning, compactLanes, header }: Props) {
       rates={inputs.rates}
       calendar={planning.calendar}
       goalStatus={planning.goals}
+      billStatus={planning.bills}
       onOpen={open}
       onReview={() => openSheet({ kind: 'review', payday: null })}
       compact={compactLanes}

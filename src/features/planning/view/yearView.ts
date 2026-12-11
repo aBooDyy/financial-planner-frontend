@@ -1,10 +1,10 @@
 /**
- * Year ahead's lanes and month cards (04 §5, design §5): which month column each marker,
- * ramp and goal bar falls in, and what a month holds. Pure, over `buildYearAhead`.
+ * Year ahead's columns and month cards (04 §5, design §5): month columns, group notes, the
+ * monthly-bill lanes and what a month holds. Pure, over `buildYearAhead`; the saved-up bill and
+ * goal lanes are in `yearLanes.ts`.
  */
 import type { LocalBill, LocalGoal } from '#/db/types'
 import type { PayCalendar } from '#/features/planning/data/payPeriods'
-import type { GoalStatus } from '#/features/planning/data/status'
 import type {
   YearAhead,
   YearBill,
@@ -15,14 +15,7 @@ import { frequencyMetaOf } from '#/features/goals/data/cadence'
 import type { RatesMap } from '#/lib/config/rates'
 import { convertMinor } from '#/lib/currency'
 import type { CurrencyCode } from '#/lib/currency'
-import {
-  dayMonth,
-  figure,
-  money,
-  monthYear,
-  perPeriod,
-  signedMoney,
-} from './format'
+import { dayMonth, money, monthYear, perPeriod, signedMoney } from './format'
 import { repeatLabel } from './repeat'
 
 /** The lanes' label and month column widths (px): tight enough on a phone for about three months. */
@@ -89,76 +82,6 @@ export function groupNotes(
   }
 }
 
-export type BillLane = {
-  billId: string
-  name: string
-  color: string
-  sub: string
-  markers: Array<{ index: number; amount: string; date: string }>
-  ramps: Array<{
-    from: number
-    to: number
-    progress: number
-    title: string
-    /** Per column from `from` to `to`, what is set aside that month ("" for nothing). */
-    amounts: string[]
-  }>
-}
-
-/** One lane per bill saved up for: its due markers and the ramps before them. */
-export function billLanes(
-  ahead: YearAhead,
-  bills: ReadonlyArray<LocalBill>,
-  calendar: PayCalendar,
-  base: CurrencyCode,
-): BillLane[] {
-  const lanes = new Map<string, BillLane>()
-  const laneOf = (billId: string) => {
-    const bill = bills.find((b) => b.id === billId)
-    if (!bill) return null
-    let lane = lanes.get(billId)
-    if (!lane) {
-      lane = {
-        billId,
-        name: bill.name,
-        color: bill.color,
-        sub: `${repeatLabel(bill)} · ${money(bill.amount, bill.currency)}`,
-        markers: [],
-        ramps: [],
-      }
-      lanes.set(billId, lane)
-    }
-    return { lane, bill }
-  }
-  ahead.months.forEach((m, index) => {
-    for (const b of m.bigBills) {
-      const found = laneOf(b.billId)
-      if (!found) continue
-      found.lane.markers.push({
-        index,
-        amount: money(b.amount, found.bill.currency),
-        date: dayMonth(b.occurrence),
-      })
-    }
-  })
-  for (const r of ahead.ramps) {
-    const found = laneOf(r.billId)
-    if (!found) continue
-    const from = Math.max(0, monthIndex(ahead.months, r.from))
-    const to = monthIndex(ahead.months, r.occurrence) - 1
-    if (to < from) continue
-    const perMonth = monthlyContributions(ahead, 'bill', r.billId)
-    found.lane.ramps.push({
-      from,
-      to,
-      progress: r.amount > 0 ? Math.min(1, r.setAside / r.amount) : 0,
-      title: `Setting aside ${money(r.perPaycheck, found.bill.currency)} ${perPeriod(calendar)}`,
-      amounts: columnAmounts(perMonth, from, to, base),
-    })
-  }
-  return [...lanes.values()]
-}
-
 export type MonthlyBillLane = {
   billId: string
   name: string
@@ -195,78 +118,6 @@ export function monthlyBillLanes(
   return [...lanes.values()]
 }
 
-export type GoalLane = {
-  goalId: string
-  name: string
-  color: string
-  /** "SR 5,500 of SR 13,000", or "SR 800 saved" without a target. */
-  sub: string
-  /** Inclusive month columns; null when the plan sets nothing aside in the window. */
-  span: { from: number; to: number } | null
-  /** Per column of `span`, what is set aside that month ("" for nothing). */
-  amounts: string[]
-  label: string
-  target: { index: number; amount: string } | null
-  slips: boolean
-  paused: boolean
-}
-
-export function goalLanes(
-  ahead: YearAhead,
-  goals: ReadonlyArray<LocalGoal>,
-  calendar: PayCalendar,
-  status: Readonly<Record<string, Pick<GoalStatus, 'progress'> | undefined>>,
-  base: CurrencyCode,
-): GoalLane[] {
-  const last = ahead.months.length - 1
-  return ahead.goals.flatMap((y) => {
-    const goal = goals.find((g) => g.id === y.goalId)
-    if (!goal) return []
-    const from = y.from ? Math.max(0, monthIndex(ahead.months, y.from)) : 0
-    const end = y.finish ? monthIndex(ahead.months, y.finish) : last
-    const to = Math.min(last, end)
-    const pace = `${money(y.perPaycheck, goal.currency)} ${perPeriod(calendar)}`
-    const label = y.paused
-      ? 'Paused'
-      : y.slips && y.slipsTo
-        ? `${pace} · slips to ${monthYear(y.slipsTo)}`
-        : !goal.target
-          ? `${pace} · ongoing`
-          : y.finish && end > last
-            ? `${pace} · done ${monthYear(y.finish)}`
-            : pace
-    const targetIndex = y.target ? monthIndex(ahead.months, y.target) : -1
-    const saved = money(status[goal.id]?.progress ?? 0, goal.currency)
-    const span = y.from || y.paused ? { from, to: Math.max(from, to) } : null
-    return [
-      {
-        goalId: y.goalId,
-        name: goal.name,
-        color: goal.color,
-        sub: goal.target
-          ? `${saved} of ${money(goal.target, goal.currency)}`
-          : `${saved} saved`,
-        span,
-        amounts: span
-          ? columnAmounts(
-              monthlyContributions(ahead, 'goal', y.goalId),
-              span.from,
-              span.to,
-              base,
-            )
-          : [],
-        label,
-        target:
-          targetIndex >= 0 && targetIndex <= last && goal.target
-            ? { index: targetIndex, amount: money(goal.target, goal.currency) }
-            : null,
-        slips: y.slips,
-        paused: y.paused,
-      },
-    ]
-  })
-}
-
 export type MonthRow = {
   key: string
   kind: 'bill' | 'goal'
@@ -285,11 +136,14 @@ export type MonthRow = {
 export type MonthBreakdown = {
   income: string | null
   due: MonthRow[]
-  /** What this month's income pays: the each-paycheck bills. */
+  /** What this month's pay sets aside for the each-paycheck bills. */
   paidFromIncome: string | null
   saving: MonthRow[]
   savingTotal: string | null
-  /** Income less those bills and savings; null without income. */
+  /**
+   * What this month's paydays bring less everything they set aside, as the plan counts it: a
+   * bill already covered by earlier set-asides takes nothing more. Null without a payday.
+   */
   left: { amount: string; short: boolean } | null
 }
 
@@ -372,18 +226,20 @@ export function monthBreakdown(
     })
   }
 
-  const left = m.income - m.monthlyBills.total - savingTotal
+  const fromIncome = m.setAside.byOwner
+    .filter((s) => s.kind === 'bill' && paycheckBills.has(s.ownerId))
+    .reduce((sum, s) => sum + s.amount, 0)
+  const left = m.fromPay === null ? null : m.fromPay - fromIncome - savingTotal
   return {
     income: m.income > 0 ? money(m.income, base) : null,
     due,
-    paidFromIncome:
-      m.monthlyBills.total > 0 ? money(m.monthlyBills.total, base) : null,
+    paidFromIncome: fromIncome > 0 ? money(fromIncome, base) : null,
     saving,
     savingTotal: savingTotal > 0 ? money(savingTotal, base) : null,
     left:
-      m.income > 0
-        ? { amount: signedMoney(left, base), short: left < 0 }
-        : null,
+      left === null
+        ? null
+        : { amount: signedMoney(left, base), short: left < 0 },
   }
 }
 
@@ -411,28 +267,5 @@ const dueDayOf = (occurrence: string, month: string) =>
 function eachPaycheckBillIds(ahead: YearAhead): Set<string> {
   return new Set(
     ahead.months.flatMap((m) => m.monthlyBills.items.map((i) => i.billId)),
-  )
-}
-
-const columnAmounts = (
-  perMonth: number[],
-  from: number,
-  to: number,
-  base: CurrencyCode,
-): string[] =>
-  perMonth
-    .slice(from, to + 1)
-    .map((amount) => (amount > 0 ? figure(amount, base) : ''))
-
-/** Per month column, what the plan sets aside for one bill or goal there (base). */
-export function monthlyContributions(
-  ahead: YearAhead,
-  kind: 'bill' | 'goal',
-  ownerId: string,
-): number[] {
-  return ahead.months.map(
-    (m) =>
-      m.setAside.byOwner.find((o) => o.kind === kind && o.ownerId === ownerId)
-        ?.amount ?? 0,
   )
 }

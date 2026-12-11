@@ -258,9 +258,12 @@ Plus `progress` / `setAside` / `used` / `target` / `left`, `perPaycheck`,
   (`YYYY-MM`): `income` (the streams), `monthlyBills` (occurrences of bills covered from each
   paycheck: total + items), `bigBills` (occurrences of bills saved up for — the markers),
   `goalTargets`, and `setAside` (the funded plan's set-asides on that month's paydays, stacked
-  per owner with its colour). `ramps`: each saved-up occurrence's run (`from` its first payday,
-  `perPaycheck`, `setAside` now). `goals`: a bar per open goal — `from` its first funded
-  payday, `finish` (or `slipsTo`), `target`, `slips`, `paused`, `perPaycheck`.
+  per owner with its colour), and `fromPay` (the capacity of the plan's slots in that month;
+  null without one or without income). `ramps`: each saved-up occurrence's run (`from` its first
+  payday — its due date when its window is empty — `perPaycheck`, `setAside` now, `byMonth` the
+  funded schedule summed per month in bill currency, `short` = the track's shortfall). `goals`: a
+  bar per open goal — `from` its first funded payday, `finish` (or `slipsTo`), `target`, `slips`,
+  `paused`, `perPaycheck`, `byMonth` (goal currency).
 
 ## Money actions — `actions/`
 
@@ -522,19 +525,27 @@ review for the oldest waiting payday, else the next one), then the view.
   *Coming in* · *Due this month* — each bill once, its occurrences summed, a saved-up bill noted
   *"Jan 10 · from savings"*, goal dates; header *"SR 3,000 from income"* · *Put aside for later* —
   only saved-up bills (*"for Mar 15"*) and goals (*"by Jun 2027"*): an each-paycheck bill's
-  set-aside **is** the bill, so it is never listed twice · *Left after bills and saving* = income
-  − each-paycheck bills − put aside, amber when short, hidden without income; one controlled open
+  set-aside **is** the bill, so it is never listed twice · *Left after bills and saving* =
+  `fromPay` − everything the month's paydays set aside, as the engine counts it (an each-paycheck
+  bill already covered by an earlier set-aside takes nothing more — subtracting whole bill amounts
+  went wrongly negative), amber when short, hidden without a payday; the Due header's
+  *"SR X from income"* is what the month's pay sets aside for each-paycheck bills; one controlled open
   month, its head tinted while open, a close button by the title); lanes Income (the brief's lane the mock lacked) ·
   Monthly bills (a total per month; its chevron expands a row per bill with its dates in each
-  month, `monthlyBillLanes`) · one lane per bill saved up for (a blue ramp from its first
-  payday to the month before it is due, filled by what is set aside, with each month's set-aside
-  figure under it (`monthlyContributions`, base); a gem marker on the due
-  month; the Bills group head notes what the paycheck-covered bills cost a month, the Goals
+  month, `monthlyBillLanes`) · one lane per bill saved up for (`view/yearLanes.ts#billLanes`; label column adds a status
+  line from `BillStatus` — *"SR 400 saved · on track"*, amber *"… · SR 200 behind"* / *"… short"*,
+  *Fully set aside*, *Not set aside yet*; a ramp from its first payday to the month before it is
+  due: `FillBar` = saved (solid) | planned (40 %) of the bill, amber track when short, and a
+  `+400` per month in bill currency under it; a gem marker on the due month, amber-ringed when
+  short. A ramp never shares a column with a marker: an annual bill's next ramp often starts
+  saving in the due month, so it starts the month after and that month's amount goes into the
+  marker's tooltip, *"Also sets aside SR 100 toward Dec 10, 2027"*. Every month cell and marker
+  is a `LaneTip` — a tooltip on hover/focus and on tap, since touch has no hover; a mouse click
+  opens the bill or goal — with the month's amount and *"SR 800 of SR 1,200 by month end"*; the Bills group head notes what the paycheck-covered bills cost a month, the Goals
   head what goals set aside a paycheck — `groupNotes`; the group labels are sticky spans, as a
-  sticky full-width row can't stick) · one bar per goal (its label adds *"SR 5,500 of SR 13,000"* / *"SR 800 saved"*, then the pace line) to its finish (its colour at 15 %, each month's set-aside figure in its column; the pace — *"SR 940 a paycheck"*, *"… ·
-  ongoing"*, *"… · done Dec 2028"*, amber *"… · slips to Aug 2027"*, dimmed *Paused* — is the bar's aria-label and the label column's third line) with an
-  outlined target cell · *Total set aside* per month with a stacked bar (its label opens the
-  review; each month's cell opens that month's popover). Rows are placed on explicit grid rows so a target cell can sit over its bar; columns
+  sticky full-width row can't stick) · one bar per goal (`goalLanes`; its label adds *"SR 5,500 of SR 13,000"* / *"SR 800 saved"*, then the status line) to its finish (a `role="group"` in its colour at 15 %, a `+1,000` `LaneTip` per month in goal currency, and a thin `FillBar` of saved | planned against the target; the status — *"On track · SR 940 a paycheck"*, *"… ·
+  ongoing"*, *"… · done Dec 2028"*, amber *"SR 200 behind · …"* / *"… · slips to Aug 2027"*, dimmed *Paused* — is the group's aria-label and the label column's third line). The goal date on its bar rings that month's cell (tooltip *"Goal date · SR 13,000"*); only a date off the bar gets the outlined target cell · *Total set aside* per month with a stacked bar (its label opens the
+  review; each month's cell opens that month's popover). Rows are placed on explicit grid rows; `YearLanes` carries its own `TooltipProvider`; columns
   follow the document direction. Mobile: **month cards** (`YearMonthCards`, D22): the month's name over its `MonthBreakdownList`.
 - **Rail** (`UpcomingRail`, stacked below on mobile): **Balance ahead** (`view/ahead.ts#balanceAhead`,
   `BalanceAheadCard`) — active wallets' Balance and Free to spend for 30 days from

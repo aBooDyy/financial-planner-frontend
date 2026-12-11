@@ -38,6 +38,7 @@ const month = (key: string, over: Partial<YearMonth> = {}): YearMonth => ({
   },
   bigBills: [],
   goalTargets: [],
+  fromPay: m(12000),
   setAside: {
     total: m(1000),
     byOwner: [
@@ -60,6 +61,12 @@ const ahead: YearAhead = {
       slipsTo: null,
       paused: false,
       perPaycheck: m(1000),
+      byMonth: {
+        '2026-10': m(1000),
+        '2026-11': m(1000),
+        '2026-12': m(1000),
+        '2027-01': m(1000),
+      },
     },
   ],
 }
@@ -74,6 +81,7 @@ function renderLanes() {
       rates={RATES}
       calendar={calendar}
       goalStatus={{ car: { progress: m(5500) } as GoalStatus }}
+      billStatus={{}}
       onOpen={vi.fn()}
       onReview={vi.fn()}
     />,
@@ -133,6 +141,7 @@ describe('year lanes', () => {
         rates={RATES}
         calendar={calendar}
         goalStatus={{ car: { progress: m(5500) } as GoalStatus }}
+        billStatus={{}}
         onOpen={onOpen}
         onReview={vi.fn()}
       />,
@@ -163,18 +172,24 @@ describe('year lanes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Nov' }))
     const due = await screen.findByRole('region', { name: 'Due this month' })
     expect(within(due).getByText('Rent')).toBeTruthy()
-    expect(due.textContent).toContain('SR 3,000 from income')
     const later = screen.getByRole('region', { name: 'Put aside for later' })
     expect(within(later).getByText('Car')).toBeTruthy()
     expect(within(later).queryByText('Rent')).toBeNull()
     expect(screen.getByText('Left after bills and saving')).toBeTruthy()
-    expect(screen.getByText('SR 8,000')).toBeTruthy()
+    expect(screen.getByText('SR 11,000')).toBeTruthy()
   })
 
-  it('shows what each month puts toward a goal on its bar', () => {
+  it('shows what each month puts toward a goal, explained on hover', () => {
     renderLanes()
-    const bar = screen.getByRole('button', { name: 'SR 1,000 a month' })
-    expect(bar.textContent).toBe('1,000'.repeat(4))
+    const bar = screen.getByRole('group', {
+      name: 'Car: On track · SR 1,000 a month',
+    })
+    expect(bar.textContent).toBe('+1,000'.repeat(4))
+    expect(
+      within(bar).getByRole('button', {
+        name: 'Nov 2026. Puts aside SR 1,000. SR 7,500 of SR 13,000 by month end',
+      }),
+    ).toBeTruthy()
   })
 
   it("shows each goal's progress under its name", () => {

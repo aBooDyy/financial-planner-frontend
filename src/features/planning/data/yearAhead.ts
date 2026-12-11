@@ -43,6 +43,8 @@ export type YearMonth = {
   goalTargets: string[]
   /** What the plan sets aside on this month's paydays, largest first. */
   setAside: { total: number; byOwner: YearSetAside[] }
+  /** The income of the paydays the plan has in this month; null without one, or with no income. */
+  fromPay: number | null
 }
 
 export type YearRamp = {
@@ -54,6 +56,10 @@ export type YearRamp = {
   amount: number
   setAside: number
   perPaycheck: number
+  /** Bill currency: what the plan still sets aside for it, by `YYYY-MM`. */
+  byMonth: Record<string, number>
+  /** Bill currency: what the plan can't cover by the due date. */
+  short: number
 }
 
 export type YearGoal = {
@@ -70,6 +76,8 @@ export type YearGoal = {
   paused: boolean
   /** Goal currency, at the next payday. */
   perPaycheck: number
+  /** Goal currency: what the plan sets aside for it, by `YYYY-MM`. */
+  byMonth: Record<string, number>
 }
 
 export type YearAhead = {
@@ -123,9 +131,24 @@ export function buildYearAhead(
         bigBills: [],
         goalTargets: [],
         setAside: { total: 0, byOwner: [] },
+        fromPay: null,
       },
     ]),
   )
+  for (const slot of funding.slots) {
+    const month = months.get(monthOf(slot.date))
+    if (month && Number.isFinite(slot.capacity))
+      month.fromPay = (month.fromPay ?? 0) + slot.capacity
+  }
+  const byMonthOf = (funded: number[]) => {
+    const out: Record<string, number> = {}
+    roundedSchedule(funded).forEach((amount, k) => {
+      if (amount <= 0) return
+      const key = monthOf(funding.slots[k].date)
+      out[key] = (out[key] ?? 0) + amount
+    })
+    return out
+  }
 
   const ramps: YearRamp[] = []
   const payments = paymentRowsByBill(inputs.planned)
@@ -154,12 +177,12 @@ export function buildYearAhead(
     }
     if (!savedUp) continue
     for (const t of tracks) {
-      if (t.end < t.start || !t.occurrence || t.occurrence > last) continue
+      if (!t.occurrence || t.occurrence > last) continue
       const schedule = roundedSchedule(t.funded)
       ramps.push({
         billId: bill.id,
         occurrence: t.occurrence,
-        from: funding.slots[t.start].date,
+        from: t.end < t.start ? t.occurrence : funding.slots[t.start].date,
         amount: bill.amount,
         setAside: inputs.setAsides
           .filter(
@@ -174,6 +197,8 @@ export function buildYearAhead(
             0,
           ),
         perPaycheck: schedule.slice(t.start, t.end + 1).find((x) => x > 0) ?? 0,
+        byMonth: byMonthOf(t.funded),
+        short: Math.round(t.shortfall),
       })
     }
   }
@@ -224,6 +249,7 @@ export function buildYearAhead(
       slipsTo: status.slipsTo,
       paused: g.pausedAt !== null,
       perPaycheck: status.perPaycheck,
+      byMonth: track ? byMonthOf(track.funded) : {},
     })
   }
 

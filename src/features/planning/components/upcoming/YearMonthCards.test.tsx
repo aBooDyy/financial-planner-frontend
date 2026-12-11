@@ -21,6 +21,7 @@ const month = (key: string, setAside: number): YearMonth => ({
       { kind: 'goal', ownerId: 'car', color: car.color, amount: setAside },
     ],
   },
+  fromPay: null,
 })
 
 describe('year month cards', () => {

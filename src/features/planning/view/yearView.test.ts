@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { YearMonth } from '#/features/planning/data/yearAhead'
 import { bill, goal, m } from '#/features/planned/testing/fixtures'
 import {
-  billLanes,
   monthBreakdown,
   monthHead,
   monthIndex,
@@ -16,6 +15,7 @@ const month = (key: string): YearMonth => ({
   bigBills: [],
   goalTargets: [],
   setAside: { total: 0, byOwner: [] },
+  fromPay: null,
 })
 
 const months = ['2026-11', '2026-12', '2027-01', '2027-02'].map(month)
@@ -95,6 +95,7 @@ describe('month breakdown', () => {
       {
         ...month('2026-11'),
         income: m(10000),
+        fromPay: m(10000),
         monthlyBills: { total: m(3000), items: [rentLine('2026-11-01')] },
         setAside: {
           total: m(4400),
@@ -141,6 +142,8 @@ describe('month breakdown', () => {
         amount: m(1200),
         setAside: 0,
         perPaycheck: m(400),
+        byMonth: { '2026-11': m(400) },
+        short: 0,
       },
     ],
     goals: [
@@ -153,6 +156,7 @@ describe('month breakdown', () => {
         slipsTo: null,
         paused: false,
         perPaycheck: m(1000),
+        byMonth: { '2026-11': m(1000) },
       },
     ],
   }
@@ -178,13 +182,24 @@ describe('month breakdown', () => {
     expect(b.left).toBeNull()
   })
 
-  it("gives a saved-up bill's ramp what each month sets aside", () => {
-    const [lane] = billLanes(
-      ahead,
-      [insurance],
-      { kind: 'month', perYear: 12 },
-      'SAR',
-    )
-    expect(lane.ramps[0].amounts).toEqual(['400', ''])
+  it('counts what is left from the paydays the plan has, not whole bills', () => {
+    const paidEarly = {
+      ...ahead,
+      months: [
+        {
+          ...ahead.months[0],
+          fromPay: m(5000),
+          setAside: {
+            total: m(1400),
+            byOwner: ahead.months[0].setAside.byOwner.filter(
+              (o) => o.ownerId !== 'rent',
+            ),
+          },
+        },
+      ],
+    }
+    const b = monthBreakdown(paidEarly, 0, [rent, insurance], [car], 'SAR')
+    expect(b.paidFromIncome).toBeNull()
+    expect(b.left).toEqual({ amount: 'SR 3,600', short: false })
   })
 })
