@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { YearMonth } from '#/features/planning/data/yearAhead'
 import { goal, m } from '#/features/planned/testing/fixtures'
@@ -24,7 +24,7 @@ const month = (key: string, setAside: number): YearMonth => ({
 })
 
 describe('year month cards', () => {
-  it("scales each month's set-aside bar to the largest month", () => {
+  it("lists each month's breakdown with what is put aside for later", () => {
     render(
       <YearMonthCards
         ahead={{
@@ -38,11 +38,11 @@ describe('year month cards', () => {
         onOpen={vi.fn()}
       />,
     )
-    const fill = (name: string) =>
-      screen
-        .getByRole('region', { name })
-        .querySelector<HTMLElement>('.bg-fp-surface-2 > span')
-    expect(fill('Oct 2026')?.style.flexBasis).toBe('100%')
-    expect(fill('Nov')?.style.flexBasis).toBe('25%')
+    const later = within(screen.getByRole('region', { name: 'Nov' })).getByRole(
+      'region',
+      { name: 'Put aside for later' },
+    )
+    expect(later.textContent).toContain('Car')
+    expect(later.textContent).toContain('SR 250')
   })
 })

@@ -518,18 +518,24 @@ review for the oldest waiting payday, else the next one), then the view.
   — a horizontally scrolling grid, a sticky label column, the current month's column tinted for
   the full height (a guide cell under the rows, `-z-1` in an `isolate` grid), month heads that
   open a popover of
-  everything in the month (`monthLines`; one controlled open month, its head tinted while open, a close button by the title); lanes Income (the brief's lane the mock lacked) ·
+  the month's breakdown (`monthBreakdown` → `MonthBreakdownList`, shared with the mobile cards:
+  *Coming in* · *Due this month* — each bill once, its occurrences summed, a saved-up bill noted
+  *"Jan 10 · from savings"*, goal dates; header *"SR 3,000 from income"* · *Put aside for later* —
+  only saved-up bills (*"for Mar 15"*) and goals (*"by Jun 2027"*): an each-paycheck bill's
+  set-aside **is** the bill, so it is never listed twice · *Left after bills and saving* = income
+  − each-paycheck bills − put aside, amber when short, hidden without income; one controlled open
+  month, its head tinted while open, a close button by the title); lanes Income (the brief's lane the mock lacked) ·
   Monthly bills (a total per month; its chevron expands a row per bill with its dates in each
   month, `monthlyBillLanes`) · one lane per bill saved up for (a blue ramp from its first
-  payday to the month before it is due, filled by what is set aside; a gem marker on the due
+  payday to the month before it is due, filled by what is set aside, with each month's set-aside
+  figure under it (`monthlyContributions`, base); a gem marker on the due
   month; the Bills group head notes what the paycheck-covered bills cost a month, the Goals
   head what goals set aside a paycheck — `groupNotes`; the group labels are sticky spans, as a
-  sticky full-width row can't stick) · one bar per goal (its label adds *"SR 5,500 of SR 13,000"* / *"SR 800 saved"*) to its finish (its colour at 15 %, *"SR 940 a paycheck"*, *"… ·
-  ongoing"*, *"… · done Dec 2028"*, amber *"… · slips to Aug 2027"*, dimmed *Paused*) with an
+  sticky full-width row can't stick) · one bar per goal (its label adds *"SR 5,500 of SR 13,000"* / *"SR 800 saved"*, then the pace line) to its finish (its colour at 15 %, each month's set-aside figure in its column; the pace — *"SR 940 a paycheck"*, *"… ·
+  ongoing"*, *"… · done Dec 2028"*, amber *"… · slips to Aug 2027"*, dimmed *Paused* — is the bar's aria-label and the label column's third line) with an
   outlined target cell · *Total set aside* per month with a stacked bar (its label opens the
   review; each month's cell opens that month's popover). Rows are placed on explicit grid rows so a target cell can sit over its bar; columns
-  follow the document direction. Mobile: **month cards** (`YearMonthCards`, D22; each set-aside bar
-  filled relative to the largest month).
+  follow the document direction. Mobile: **month cards** (`YearMonthCards`, D22): the month's name over its `MonthBreakdownList`.
 - **Rail** (`UpcomingRail`, stacked below on mobile): **Balance ahead** (`view/ahead.ts#balanceAhead`,
   `BalanceAheadCard`) — active wallets' Balance and Free to spend for 30 days from
   `useMoneyFigures().figures.header`: income adds, payments subtract and **release their own

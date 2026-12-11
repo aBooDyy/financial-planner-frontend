@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { YearAhead, YearMonth } from '#/features/planning/data/yearAhead'
@@ -155,6 +156,25 @@ describe('year lanes', () => {
     expect(screen.getByText('Goals').parentElement?.textContent).toBe(
       'GoalsSR 1,000 a month',
     )
+  })
+
+  it('breaks a month down without repeating its monthly bills', async () => {
+    renderLanes()
+    fireEvent.click(screen.getByRole('button', { name: 'Nov' }))
+    const due = await screen.findByRole('region', { name: 'Due this month' })
+    expect(within(due).getByText('Rent')).toBeTruthy()
+    expect(due.textContent).toContain('SR 3,000 from income')
+    const later = screen.getByRole('region', { name: 'Put aside for later' })
+    expect(within(later).getByText('Car')).toBeTruthy()
+    expect(within(later).queryByText('Rent')).toBeNull()
+    expect(screen.getByText('Left after bills and saving')).toBeTruthy()
+    expect(screen.getByText('SR 8,000')).toBeTruthy()
+  })
+
+  it('shows what each month puts toward a goal on its bar', () => {
+    renderLanes()
+    const bar = screen.getByRole('button', { name: 'SR 1,000 a month' })
+    expect(bar.textContent).toBe('1,000'.repeat(4))
   })
 
   it("shows each goal's progress under its name", () => {

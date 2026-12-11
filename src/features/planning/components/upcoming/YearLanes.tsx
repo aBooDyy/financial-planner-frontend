@@ -22,13 +22,14 @@ import {
   billLanes,
   goalLanes,
   groupNotes,
+  monthBreakdown,
   monthHead,
-  monthLines,
   monthlyBillLanes,
   laneWidths,
 } from '#/features/planning/view/yearView'
 import { cn } from '#/lib/utils'
 import { Dot } from '#/features/planning/components/kit/Spine'
+import { MonthBreakdownList } from './MonthBreakdownList'
 
 type Props = {
   ahead: YearAhead
@@ -85,10 +86,10 @@ export function YearLanes({
     gridTemplateColumns: `${labelWidth}px repeat(${n}, minmax(${monthWidth}px, 1fr))`,
     minWidth: labelWidth + n * monthWidth,
   }
-  const bigLanes = billLanes(ahead, bills, calendar)
+  const bigLanes = billLanes(ahead, bills, calendar, base)
   const monthlyLanes = monthlyBillLanes(ahead, bills)
   const notes = groupNotes(ahead, bills, goals, base, rates, calendar)
-  const goalRows = goalLanes(ahead, goals, calendar, goalStatus)
+  const goalRows = goalLanes(ahead, goals, calendar, goalStatus, base)
   const maxSet = Math.max(1, ...months.map((m) => m.setAside.total))
   const range = `${monthYear(`${months[0].month}-01`)} – ${monthYear(`${months[n - 1].month}-01`)}`
 
@@ -141,7 +142,6 @@ export function YearLanes({
             (col) =>
               months.map((m, i) => {
                 const head = monthHead(months, i)
-                const lines = monthLines(m, bills, goals, base)
                 return (
                   <Popover
                     key={m.month}
@@ -170,7 +170,7 @@ export function YearLanes({
                         ) : null}
                       </button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-[290px] p-3">
+                    <PopoverContent className="w-[320px] p-3">
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <p className="text-[14px] font-extrabold">
                           {monthYear(`${m.month}-01`)}
@@ -184,42 +184,13 @@ export function YearLanes({
                           <X size={15} strokeWidth={2} />
                         </button>
                       </div>
-                      {lines.length === 0 ? (
-                        <p className="text-[12.5px] text-fp-text-3">
-                          Nothing planned this month.
-                        </p>
-                      ) : (
-                        <ul className="flex flex-col gap-[6px]">
-                          {lines.map((l) => (
-                            <li key={l.key}>
-                              <button
-                                type="button"
-                                disabled={!l.ownerId}
-                                onClick={() =>
-                                  l.ownerId && l.kind !== 'monthly'
-                                    ? onOpen(l.kind, l.ownerId)
-                                    : undefined
-                                }
-                                className="flex w-full items-center gap-2 text-start text-[12.5px]"
-                              >
-                                <Dot color={l.color} />
-                                <span className="min-w-0 flex-1 truncate font-semibold">
-                                  {l.name}
-                                </span>
-                                <span className="text-fp-text-3">{l.note}</span>
-                                <span
-                                  className={cn(
-                                    'fp-sensitive font-bold tabular-nums',
-                                    l.setAside && 'text-fp-transfer',
-                                  )}
-                                >
-                                  {l.amount}
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                      <MonthBreakdownList
+                        breakdown={monthBreakdown(ahead, i, bills, goals, base)}
+                        onOpen={(kind, id) => {
+                          setOpenMonth(null)
+                          onOpen(kind, id)
+                        }}
+                      />
                     </PopoverContent>
                   </Popover>
                 )
@@ -338,7 +309,7 @@ export function YearLanes({
                     <span
                       key={`r${r.from}`}
                       title={r.title}
-                      className="flex items-center px-1"
+                      className="flex flex-col justify-center gap-1 px-1"
                       style={col(r.from, r.to - r.from + 1)}
                     >
                       <span className="h-2 w-full overflow-hidden rounded-full bg-fp-transfer-soft">
@@ -347,6 +318,10 @@ export function YearLanes({
                           style={{ width: `${r.progress * 100}%` }}
                         />
                       </span>
+                      <MonthAmounts
+                        amounts={r.amounts}
+                        className="text-fp-transfer"
+                      />
                     </span>
                   ))}
                   {lane.markers.map((mk) => (
@@ -392,15 +367,27 @@ export function YearLanes({
                 <span className="fp-sensitive truncate text-[11px] text-fp-text-3">
                   {g.sub}
                 </span>
+                {g.span ? (
+                  <span
+                    className={cn(
+                      'fp-sensitive truncate text-[11px] font-semibold',
+                      g.slips ? 'text-fp-warn' : 'text-fp-text-2',
+                    )}
+                  >
+                    {g.label}
+                  </span>
+                ) : null}
               </button>,
               (col) => (
                 <>
                   {g.span ? (
                     <button
                       type="button"
+                      aria-label={g.label}
+                      title={g.label}
                       onClick={() => onOpen('goal', g.goalId)}
                       className={cn(
-                        'my-2 flex items-center truncate rounded-[8px] px-2 py-[5px] text-start text-[11.5px] font-bold',
+                        'my-2 flex items-center rounded-[8px] py-[5px] text-[11.5px] font-bold',
                         g.paused && 'opacity-50',
                         g.slips && 'text-fp-warn',
                       )}
@@ -411,7 +398,7 @@ export function YearLanes({
                           : `color-mix(in srgb, ${g.color} 15%, transparent)`,
                       }}
                     >
-                      <span className="fp-sensitive truncate">{g.label}</span>
+                      <MonthAmounts amounts={g.amounts} />
                     </button>
                   ) : (
                     <span
@@ -490,5 +477,32 @@ export function YearLanes({
         Tap a month to see everything in it. Tap a bill or goal to open it.
       </p>
     </div>
+  )
+}
+
+/** One figure per month column of a span, laid on the same column widths as the grid. */
+function MonthAmounts({
+  amounts,
+  className,
+}: {
+  amounts: string[]
+  className?: string
+}) {
+  return (
+    <span
+      className={cn(
+        'fp-sensitive grid w-full text-center text-[11px] font-bold tabular-nums',
+        className,
+      )}
+      style={{
+        gridTemplateColumns: `repeat(${amounts.length}, minmax(0, 1fr))`,
+      }}
+    >
+      {amounts.map((a, i) => (
+        <span key={i} className="truncate">
+          {a}
+        </span>
+      ))}
+    </span>
   )
 }
